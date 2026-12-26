@@ -1,0 +1,15 @@
+export const ORDER_STATUS = {
+  NOUVELLE: "À préparer",
+  PRETE: "Prête",
+  RETIREE: "Retirée",
+  ANNULEE: "Annulée",
+} as const;
+
+export const APPOINTMENT_STATUS = {
+  NOUVEAU: "À rappeler",
+  CONFIRME: "Confirmé",
+  TERMINE: "Terminé",
+  ANNULE: "Annulé",
+} as const;
+
+export const SITE_LABEL = { PROLUXE: "Proluxe", CENTRALE: "La Centrale" } as const;

@@ -1,52 +1,43 @@
-# LCDP — La Centrale Des Pneus · Site vitrine
+# Proluxe Pare-Brise et La Centrale des Pneus
 
-Site one-page premium pour le centre de réparation et remplacement de pare-brise **LCDP — La Centrale Des Pneus** à Épône (78680).
+Deux sites et un back-office dans une seule application Next.js.
 
-## Stack
+| Adresse | Contenu |
+| --- | --- |
+| `/` | Proluxe Pare-Brise : vitrages, assurance, rendez-vous |
+| `/centrale-des-pneus` | La Centrale des Pneus : boutique, atelier, rendez-vous |
+| `/admin` | Calendrier, commandes, produits, factures, clients, fournisseurs, réglages |
 
-- **Next.js 15** — App Router, TypeScript
-- **Tailwind CSS 3.4** — config personnalisée (`tailwind.config.ts`)
-- **Framer Motion** — apparitions au scroll, hover, header
-- **shadcn/ui** — Button, Card, Accordion, Input, Textarea, Select, Label, Badge, Separator
-- **Lenis** — smooth scroll
-- **react-hook-form** + **zod** — formulaire RDV validé
-- **next/font/google** — Syne (display) + DM Sans (body)
-- **lucide-react** + **react-icons** — icônes
+## Lancer en local
 
-## Démarrage
+Il faut Node 22, pnpm et une base PostgreSQL. Copier `.env.example` en `.env`, puis :
 
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm db:migrate
+pnpm db:seed          # rayons de départ ; SEED_DEMO=1 ajoute des données de démonstration, en local seulement
+pnpm admin:create     # crée le compte du back-office
+pnpm dev
 ```
 
-Ouvre [http://localhost:3000](http://localhost:3000).
+## Vérifier
 
-## Structure
-
-```
-app/
-  layout.tsx        # fonts + Lenis provider + metadata
-  page.tsx          # assemblage des sections
-components/
-  sections/         # un fichier par section
-  ui/               # composants shadcn
-  providers/        # SmoothScrollProvider (Lenis)
-lib/
-  utils.ts          # cn()
-  motion.ts         # variants Framer Motion réutilisables
-styles/
-  globals.css       # tokens shadcn + utilitaires custom
+```bash
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
 ```
 
-## Identité visuelle
+Les tests utilisent une base à part, dont le nom finit par `_test`.
 
-- **Palette** : noir profond + bleu glace (`#3AA7FF`) + champagne (`#E8C690`)
-- **Typo** : Syne (display) / DM Sans (body)
-- **Effets** : fond radial spot, motif "pare-brise fissuré" SVG, glassmorphism, shine sur CTA principal
+## Où changer quoi
 
-## Contenu personnalisable
+- Téléphone, horaires, offre, note Google et tarifs de montage : dans `/admin/reglages`. Les valeurs de départ sont dans `lib/settings-defaults.ts`.
+- Textes de Proluxe : `lib/proluxe-content.ts`. Textes de l'atelier : `lib/centrale-content.ts`.
+- Couleurs des deux garages : `data-site` dans `styles/globals.css`. Couleurs des rayons : `lib/visuals.ts`.
 
-Nom de marque, téléphone, e-mail, adresse et horaires sont centralisés dans **`lib/site.ts`** (constante `SITE`) — modifier ce fichier met à jour la nav, le hero, les CTA, le footer et le SEO d'un coup.
+## Factures
 
-Le reste du contenu éditorial (services, avantages, avis, FAQ) est dans `components/sections/*.tsx`.
+Une numérotation continue par garage. Une facture créée ne se modifie plus, elle se corrige par un avoir.
+L'envoi automatique demande un mot de passe d'application Gmail par garage (voir `.env.example`). Sans lui, les factures se créent sans partir.

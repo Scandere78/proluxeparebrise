@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { getSettings } from "@/lib/settings";
+
+export const revalidate = 3600;
+export const metadata: Metadata = { title: "Confidentialité", alternates: { canonical: "/confidentialite" } };
+
+export default async function PrivacyPage() {
+  const [proluxe, centrale] = await Promise.all([getSettings("PROLUXE"), getSettings("CENTRALE")]);
+  return (
+    <article className="wrap max-w-3xl space-y-10 py-14 lg:py-20">
+      <h1 className="title title-lg">Vos données</h1>
+      <section className="space-y-3">
+        <h2 className="title title-md">Ce que le garage garde</h2>
+        <p>
+          Pour un rendez-vous ou une réservation : votre nom, votre téléphone, et si vous les donnez, votre e-mail, votre
+          adresse, votre plaque, votre assurance et votre message.
+        </p>
+        <p>
+          Elles servent à vous rappeler, à préparer votre venue et à établir votre facture. Elles ne sont ni vendues ni
+          utilisées pour de la publicité.
+        </p>
+      </section>
+      <section className="space-y-3">
+        <h2 className="title title-md">Combien de temps</h2>
+        <p>
+          Vos demandes sont gardées trois ans au plus après le dernier contact. Les factures le sont dix ans, comme la loi
+          l&apos;impose.
+        </p>
+      </section>
+      <section className="space-y-3">
+        <h2 className="title title-md">Sur votre appareil</h2>
+        <p>
+          Le site ne pose aucun cookie de suivi. Votre sélection d&apos;articles reste dans votre navigateur jusqu&apos;à la
+          réservation. Pour bloquer les robots, une empreinte chiffrée de votre adresse réseau est gardée quelques minutes.
+        </p>
+      </section>
+      <section className="space-y-3">
+        <h2 className="title title-md">Vos droits</h2>
+        <p>
+          Vous pouvez demander à voir, corriger ou effacer vos données en écrivant à{" "}
+          <a href={`mailto:${proluxe.email}`} className="link">
+            {proluxe.email}
+          </a>{" "}
+          pour Proluxe ou à{" "}
+          <a href={`mailto:${centrale.email}`} className="link">
+            {centrale.email}
+          </a>{" "}
+          pour La Centrale des Pneus. Sans réponse satisfaisante, vous pouvez saisir la CNIL sur cnil.fr.
+        </p>
+      </section>
+    </article>
+  );
+}

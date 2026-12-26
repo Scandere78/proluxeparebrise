@@ -1,0 +1,165 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import type { AdminResult } from "@/app/actions/admin";
+import { refresh } from "@/lib/admin/refresh";
+import { requireAdmin } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { parseQuantity, parseSignedEuros } from "@/lib/invoice-math";
+import { invoiceSchema, issuerSchema, type InvoiceInput } from "@/lib/invoice-schemas";
+import { createInvoice, creditInvoice, InvoiceError, sendInvoice } from "@/lib/invoices";
+import { toParisInput } from "@/lib/paris-time";
+import { fieldErrors, siteSchema } from "@/lib/validation";
+
+const field = (form: FormData, name: string) => String(form.get(name) ?? "");
+
+/** Lit les lignes tapées. Une phrase au lieu des lignes : ce qu'il manque. */
+function readLines(form: FormData): InvoiceInput["lines"] | string {
+  const labels = form.getAll("label").map(String);
+  const quantities = form.getAll("quantity").map(String);
+  const prices = form.getAll("price").map(String);
+  const lines = [];
+  for (const [index, label] of labels.entries()) {
+    if (!label.trim() && !prices[index]?.trim()) continue; // Ligne laissée vide.
+    const quantity = parseQuantity(quantities[index] ?? "");
+    const unitCents = parseSignedEuros(prices[index] ?? "");
+    if (!label.trim() || quantity === null || unitCents === null) {
+      const missing = !label.trim() ? "la désignation" : quantity === null ? "la quantité" : "le prix";
+      return `Ligne ${index + 1} : vérifiez ${missing}.`;
+    }
+    lines.push({ label: label.trim(), quantity, unitCents });
+  }
+  return lines.length ? lines : "Ajoutez au moins une ligne.";
+}
+
+/** Depuis la fiche d'une voiture : le travail est terminé, facturé et envoyé d'un seul geste. */
+export async function billAppointment(form: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const lines = readLines(form);
+  if (typeof lines === "string") return { ok: false, message: lines };
+  const appointment = await db.appointment.findUnique({
+    where: { id: field(form, "appointmentId") },
+    include: { customer: true },
+  });
+  if (!appointment || (appointment.status !== "CONFIRME" && appointment.status !== "TERMINE")) {
+    refresh();
+    return { ok: false, message: "Ce rendez-vous a changé entre-temps, rien n'est facturé." };
+  }
+  const { customer } = appointment;
+  const parsed = invoiceSchema.safeParse({
+    id: field(form, "id"),
+    site: appointment.site,
+    customerId: customer.id,
+    orderId: "",
+    appointmentId: appointment.id,
+    buyerName: customer.company || customer.name,
+    buyerAddress: customer.address,
+    buyerEmail: field(form, "buyerEmail").trim(),
+    buyerSiren: customer.siren,
+    vehicle: appointment.vehicle,
+    plate: appointment.plate,
+    // Un travail fini en avance porte la date du jour, jamais une date après la facture.
+    serviceDate: [toParisInput(appointment.scheduledAt ?? new Date()), toParisInput(new Date())].sort()[0].slice(0, 10),
+    lines,
+  });
+  if (!parsed.success) return { ok: false, message: "Vérifiez les champs signalés.", errors: fieldErrors(parsed.error) };
+
+  let invoice;
+  try {
+    invoice = await createInvoice(parsed.data);
+  } catch (error) {
+    if (error instanceof InvoiceError) return { ok: false, message: error.message };
+    throw error;
+  }
+  const { buyerEmail } = parsed.data;
+  if (buyerEmail && !customer.email) {
+    await db.customer.update({ where: { id: customer.id }, data: { email: buyerEmail } });
+  }
+  const sent = buyerEmail && !invoice.sentAt ? await sendInvoice(invoice.id) : null;
+  refresh();
+  return { ok: true, message: [`Facture ${invoice.number} créée.`, sent?.message].filter(Boolean).join(" ") };
+}
+
+export async function submitInvoice(form: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const lines = readLines(form);
+  if (typeof lines === "string") return { ok: false, message: lines };
+
+  const parsed = invoiceSchema.safeParse({
+    ...Object.fromEntries(
+      ["id", "site", "customerId", "orderId", "appointmentId", "buyerName", "buyerAddress", "buyerEmail", "buyerSiren",
+        "vehicle", "plate", "serviceDate"].map((name) => [name, field(form, name)]),
+    ),
+    lines,
+  });
+  if (!parsed.success) {
+    return { ok: false, message: "Vérifiez les champs signalés.", errors: fieldErrors(parsed.error) };
+  }
+
+  let invoice;
+  try {
+    invoice = await createInvoice(parsed.data);
+  } catch (error) {
+    if (error instanceof InvoiceError) return { ok: false, message: error.message };
+    throw error;
+  }
+  // Les coordonnées complétées ici resservent à la prochaine visite.
+  const { customerId, buyerAddress, buyerEmail } = parsed.data;
+  if (customerId) {
+    await db.customer.updateMany({
+      where: { id: customerId },
+      data: { address: buyerAddress || undefined, email: buyerEmail || undefined },
+    });
+  }
+  let failed = false;
+  if (field(form, "send") === "oui" && !invoice.sentAt) failed = !(await sendInvoice(invoice.id)).ok;
+  refresh();
+  redirect(`/admin/factures/${invoice.id}${failed ? "?envoi=echec" : ""}`);
+}
+
+export async function resendInvoice(id: string): Promise<AdminResult> {
+  await requireAdmin();
+  const result = await sendInvoice(id);
+  refresh();
+  return result;
+}
+
+/** Facture imprimée et donnée au comptoir : elle n'attend plus d'envoi. */
+export async function handInvoice(id: string): Promise<AdminResult> {
+  await requireAdmin();
+  await db.invoice.updateMany({ where: { id, kind: "FACTURE", handedAt: null }, data: { handedAt: new Date() } });
+  refresh();
+  return { ok: true, message: "Notée remise en main propre" };
+}
+
+export async function cancelInvoice(id: string): Promise<AdminResult> {
+  await requireAdmin();
+  let credit;
+  try {
+    credit = await creditInvoice(id);
+  } catch (error) {
+    if (error instanceof InvoiceError) return { ok: false, message: error.message };
+    throw error;
+  }
+  refresh();
+  redirect(`/admin/factures/${credit.id}`);
+}
+
+export async function saveIssuer(form: FormData): Promise<AdminResult> {
+  await requireAdmin();
+  const site = siteSchema.parse(field(form, "site"));
+  const parsed = issuerSchema.safeParse({
+    ...Object.fromEntries(
+      ["legalName", "legalForm", "capital", "siren", "rcs", "vatNumber", "headOffice", "insurance", "paymentTerms"].map(
+        (name) => [name, field(form, name)],
+      ),
+    ),
+    vatExempt: form.get("vatExempt") === "on",
+  });
+  if (!parsed.success) {
+    return { ok: false, message: "Vérifiez les champs signalés.", errors: fieldErrors(parsed.error) };
+  }
+  await db.issuer.upsert({ where: { site }, update: parsed.data, create: { site, ...parsed.data } });
+  refresh();
+  return { ok: true, message: "Les prochaines factures porteront ces informations" };
+}

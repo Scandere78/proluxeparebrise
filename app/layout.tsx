@@ -1,79 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Saira_Condensed, Manrope, JetBrains_Mono } from "next/font/google";
+import { Instrument_Sans, Manrope, Saira_Condensed } from "next/font/google";
+import { SITE_URL } from "@/lib/site-url";
 import "@/styles/globals.css";
-import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
 
-const saira = Saira_Condensed({
-  subsets: ["latin"],
-  weight: ["700", "800", "900"],
-  variable: "--font-display",
-  display: "swap",
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
-  display: "swap",
-});
+const text = Manrope({ subsets: ["latin"], variable: "--font-text" });
+const display = Saira_Condensed({ subsets: ["latin"], weight: "900", variable: "--font-display" });
+// Le back-office garde une police de logiciel, plus discrète.
+const admin = Instrument_Sans({ subsets: ["latin"], variable: "--font-admin", preload: false });
 
 export const metadata: Metadata = {
-  title: "LCDP — La Centrale Des Pneus : réparation & remplacement vitrage automobile à Épône (78)",
-  description:
-    "LCDP — La Centrale Des Pneus à Épône : réparation et remplacement de pare-brise toutes marques, toutes assurances. Franchise offerte, intervention en 1h30, RDV sous 24h. Chèque 150 € ou 4 pneus offerts.",
-  keywords: [
-    "pare-brise Épône",
-    "réparation pare-brise 78",
-    "remplacement pare-brise toutes assurances",
-    "franchise offerte pare-brise",
-    "LCDP",
-    "La Centrale Des Pneus",
-  ],
-  authors: [{ name: "LCDP — La Centrale Des Pneus" }],
-  openGraph: {
-    title: "LCDP — La Centrale Des Pneus · Épône (78)",
-    description:
-      "Centre agréé toutes assurances. Franchise offerte, intervention en 1h30, RDV sous 24h.",
-    locale: "fr_FR",
-    type: "website",
-  },
-  robots: { index: true, follow: true },
-  icons: {
-    icon: [
-      { url: "/logo.png", type: "image/png" },
-      { url: "/favicon.svg", type: "image/svg+xml" },
-    ],
-  },
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Proluxe Pare-Brise à Épône (78)", template: "%s" },
+  icons: { icon: "/favicon.svg" },
+  openGraph: { locale: "fr_FR", type: "website" },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#FFFFFF",
-  width: "device-width",
-  initialScale: 1,
-};
+export const viewport: Viewport = { themeColor: "#e4121c" };
 
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning : certaines extensions de navigateur (TrendTrack,
-    // Grammarly…) ajoutent des attributs sur <html> avant l'hydratation. Ne
-    // couvre que les attributs de cette balise, pas le contenu de l'app.
-    <html
-      lang="fr"
-      className={`${saira.variable} ${manrope.variable} ${jetbrains.variable}`}
-      suppressHydrationWarning
-    >
-      <body>
-        <SmoothScrollProvider>{children}</SmoothScrollProvider>
-      </body>
+    <html lang="fr" className={`${text.variable} ${display.variable} ${admin.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

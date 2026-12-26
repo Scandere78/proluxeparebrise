@@ -1,0 +1,1 @@
+ALTER TABLE "SiteSettings" ADD COLUMN "rates" TEXT NOT NULL DEFAULT '';

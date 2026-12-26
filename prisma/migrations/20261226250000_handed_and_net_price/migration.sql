@@ -1,0 +1,2 @@
+ALTER TABLE "Invoice" ADD COLUMN "handedAt" TIMESTAMP(3);
+ALTER TABLE "SupplierItem" ADD COLUMN "priceIsNet" BOOLEAN NOT NULL DEFAULT false;

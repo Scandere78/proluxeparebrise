@@ -1,0 +1,375 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Site {
+  PROLUXE
+  CENTRALE
+}
+
+enum Season {
+  ETE
+  HIVER
+  QUATRE_SAISONS
+}
+
+enum Condition {
+  NEUF
+  OCCASION
+}
+
+enum OrderStatus {
+  NOUVELLE
+  PRETE
+  RETIREE
+  ANNULEE
+}
+
+enum AppointmentStatus {
+  NOUVEAU
+  CONFIRME
+  TERMINE
+  ANNULE
+}
+
+model SiteSettings {
+  site         Site     @id
+  phone        String
+  email        String
+  addressLine  String
+  city         String
+  /// Sept entrées, lundi en premier : { open: "10:00", close: "19:00" } ou null si fermé.
+  hours        Json
+  offerTitle   String
+  offerText    String
+  notice       String   @default("")
+  googleUrl    String   @default("")
+  googleRating String   @default("")
+  googleCount  Int      @default(0)
+  /// Une prestation par ligne : « Pneu 10 à 19 pouces : 25 € ». Vide, la grille disparaît du site.
+  rates        String   @default("")
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  position Int       @default(0)
+  products Product[]
+}
+
+model Product {
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  name          String
+  brand         String         @default("")
+  reference     String?        @unique
+  description   String         @default("")
+  condition     Condition      @default(NEUF)
+  /// Prix réellement payé.
+  priceCents    Int
+  /// Ancien prix barré, facultatif.
+  beforeCents   Int?
+  stock         Int            @default(0)
+  published     Boolean        @default(false)
+  width         Int?
+  height        Int?
+  diameter      Int?
+  loadSpeed     String         @default("")
+  season        Season?
+  categoryId    String
+  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images        ProductImage[]
+  orderItems    OrderItem[]
+  supplierItems SupplierItem[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([published, categoryId, createdAt])
+  @@index([published, diameter, width, height])
+}
+
+/// Photos en base, déjà réduites en WebP : aucun stockage externe à ouvrir,
+/// et /media/[id] est servi en cache immuable par le CDN.
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  data      Bytes
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([productId, position])
+}
+
+model Customer {
+  id           String        @id @default(cuid())
+  name         String
+  /// Normalisé au format +33…, c'est ce qui regroupe les demandes d'une même personne.
+  phone        String        @unique
+  email        String        @default("")
+  address      String        @default("")
+  /// Raison sociale et SIREN, seulement pour un client professionnel.
+  company      String        @default("")
+  siren        String        @default("")
+  note         String        @default("")
+  orders       Order[]
+  appointments Appointment[]
+  invoices     Invoice[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([updatedAt])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  number      Int         @unique @default(autoincrement())
+  status      OrderStatus @default(NOUVELLE)
+  withFitting Boolean     @default(false)
+  message     String      @default("")
+  adminNote   String      @default("")
+  /// Nom et e-mail tapés pour cette commande, même s'ils diffèrent de la fiche client.
+  contactName  String     @default("")
+  contactEmail String     @default("")
+  totalCents  Int
+  pickedUpAt  DateTime?
+  customerId  String
+  customer    Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items       OrderItem[]
+  invoices    Invoice[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([status, createdAt])
+  @@index([pickedUpAt])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  /// Nom et prix figés au moment de la réservation.
+  name      String
+  unitCents Int
+  quantity  Int
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  site          Site
+  status        AppointmentStatus @default(NOUVEAU)
+  service       String
+  plate         String            @default("")
+  vehicle       String            @default("")
+  insurer       String            @default("")
+  preferredDate DateTime?         @db.Date
+  message       String            @default("")
+  scheduledAt   DateTime?
+  durationMin   Int               @default(60)
+  invoices      Invoice[]
+  adminNote     String            @default("")
+  contactName   String            @default("")
+  contactEmail  String            @default("")
+  customerId    String
+  customer      Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([status, createdAt])
+  @@index([scheduledAt])
+  @@index([customerId])
+}
+
+/// Identité légale imprimée sur les factures. Chaque garage est une société à part.
+model Issuer {
+  site         Site    @id
+  legalName    String
+  legalForm    String
+  capital      String  @default("")
+  siren        String
+  rcs          String  @default("")
+  vatNumber    String  @default("")
+  /// Franchise en base : aucune TVA facturée (art. 293 B du CGI).
+  vatExempt    Boolean @default(false)
+  headOffice   String
+  insurance    String  @default("")
+  paymentTerms String  @default("Paiement comptant à la remise du véhicule ou des pièces")
+}
+
+/// Dernier numéro attribué, par garage et par année : la suite doit être continue.
+model InvoiceCounter {
+  site Site
+  year Int
+  last Int
+
+  @@id([site, year])
+}
+
+enum InvoiceKind {
+  FACTURE
+  AVOIR
+}
+
+/// Une facture émise ne se modifie plus : tout y est recopié, et on la corrige par un avoir.
+model Invoice {
+  id            String       @id @default(cuid())
+  site          Site
+  kind          InvoiceKind  @default(FACTURE)
+  number        String       @unique
+  issuedAt      DateTime
+  serviceDate   DateTime     @db.Date
+  seller        Json
+  buyerName     String
+  buyerAddress  String       @default("")
+  buyerEmail    String       @default("")
+  buyerSiren    String       @default("")
+  vehicle       String       @default("")
+  plate         String       @default("")
+  lines         Json
+  netCents      Int
+  vatCents      Int
+  totalCents    Int
+  pdf           Bytes?
+  sentAt        DateTime?
+  /// Remise imprimée au client, quand elle ne part pas par mail.
+  handedAt      DateTime?
+  creditedById  String?      @unique
+  creditedBy    Invoice?     @relation("credit", fields: [creditedById], references: [id])
+  credits       Invoice?     @relation("credit")
+  customerId    String?
+  customer      Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  orderId       String?
+  order         Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  appointmentId String?
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+
+  @@index([issuedAt])
+  @@index([customerId])
+  @@index([orderId])
+  @@index([appointmentId])
+}
+
+/// Un site ou un fichier de fournisseur, relu à la demande.
+model Supplier {
+  id            String         @id @default(cuid())
+  name          String
+  url           String
+  marginPercent Int            @default(30)
+  syncedAt      DateTime?
+  items         SupplierItem[]
+  createdAt     DateTime       @default(now())
+}
+
+model SupplierItem {
+  id          String   @id @default(cuid())
+  supplierId  String
+  supplier    Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  externalId  String
+  name        String
+  brand       String   @default("")
+  reference   String   @default("")
+  description String   @default("")
+  category    String   @default("")
+  imageUrl    String   @default("")
+  priceCents  Int?
+  /// Le fournisseur affiche ce prix hors taxe.
+  priceIsNet  Boolean  @default(false)
+  inStock     Boolean  @default(true)
+  productId   String?
+  product     Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@unique([supplierId, externalId])
+  @@index([productId])
+}
+
+/// Compteurs anti-abus des formulaires publics, partagés entre toutes les instances.
+model RequestLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  sessions      Session[]
+  accounts      Account[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model RateLimit {
+  id          String @id
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
