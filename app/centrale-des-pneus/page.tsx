@@ -150,7 +150,7 @@ export default async function CentraleHome() {
         </div>
       </section>
 
-      <VisitBlock site="CENTRALE" settings={settings} photo="/photos/lunette-arriere.webp" alt="Pose d'une vitre arrière à l'atelier d'Épône" />
+      <VisitBlock site="CENTRALE" settings={settings} />
     </>
   );
 }
