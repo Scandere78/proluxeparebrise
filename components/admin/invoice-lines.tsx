@@ -7,9 +7,9 @@ import { invoiceTotals, parseQuantity, parseSignedEuros, type InvoiceLine } from
 
 /** Désignations déjà facturées et articles du stock, avec leur dernier prix. */
 export type PriceBook = { label: string; price: string }[];
-export type DraftLine = { label: string; quantity: string; price: string };
+export type DraftLine = { code?: string; label: string; quantity: string; price: string };
 
-const BLANK: DraftLine = { label: "", quantity: "1", price: "" };
+const BLANK: DraftLine = { code: "", label: "", quantity: "1", price: "" };
 const MAX_LINES = 40;
 
 /** `onChange` doit garder la même identité d'un rendu à l'autre. */
@@ -17,8 +17,8 @@ type Props = { first: DraftLine[]; book: PriceBook; onChange?: (lines: InvoiceLi
 
 /** Une ligne sans prix lisible ne compte pas encore. */
 const readLines = (lines: DraftLine[]) =>
-  lines.flatMap(({ label, quantity, price }) => {
-    const read = { label: label.trim(), quantity: parseQuantity(quantity), unitCents: parseSignedEuros(price) };
+  lines.flatMap(({ code, label, quantity, price }) => {
+    const read = { code: code?.trim(), label: label.trim(), quantity: parseQuantity(quantity), unitCents: parseSignedEuros(price) };
     return read.quantity === null || read.unitCents === null ? [] : [read as InvoiceLine];
   });
 
@@ -53,7 +53,7 @@ export function InvoiceLines({ first, book, onChange }: Props) {
       </datalist>
       <ul className="space-y-4">
         {lines.map((line, index) => (
-            <li key={line.key} className={`grid items-center gap-2 ${lines.length > 1 ? "grid-cols-[4rem_1fr_2.75rem]" : "grid-cols-[4rem_1fr]"}`}>
+            <li key={line.key} className={`grid items-center gap-2 ${lines.length > 1 ? "grid-cols-[3.75rem_1fr_1fr_2.75rem]" : "grid-cols-[3.75rem_1fr_1fr]"}`}>
               <input
                 name="label"
                 list={listId}
@@ -77,13 +77,23 @@ export function InvoiceLines({ first, book, onChange }: Props) {
                 className="field px-2 text-center tabular-nums"
               />
               <input
+                name="code"
+                autoComplete="off"
+                aria-label={`Code ou référence, ligne ${index + 1}`}
+                placeholder="Code"
+                maxLength={40}
+                value={line.code ?? ""}
+                onChange={(event) => change(line.key, { code: event.target.value })}
+                className="field min-w-0"
+              />
+              <input
                 name="price"
                 aria-label={`Prix unitaire TTC en euros, ligne ${index + 1}`}
                 placeholder="Prix TTC"
                 inputMode="text"
                 value={line.price}
                 onChange={(event) => change(line.key, { price: event.target.value, typed: event.target.value !== "" })}
-                className="field text-right tabular-nums"
+                className="field min-w-0 text-right tabular-nums"
               />
               {lines.length > 1 && (
                 <button

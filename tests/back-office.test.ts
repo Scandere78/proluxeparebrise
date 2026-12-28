@@ -2,17 +2,19 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth", () => ({ requireAdmin: async () => ({ id: "atelier" }) }));
 vi.mock("next/cache", async (original) => ({ ...(await original<object>()), revalidatePath: () => {}, revalidateTag: () => {} }));
+vi.mock("next/server", () => ({ after: (job: () => unknown) => void job() }));
 vi.mock("@/lib/suppliers/safe-fetch", async (original) => ({ ...(await original<object>()), safeFetch: vi.fn() }));
 
-import { deleteCustomer, saveProduct, updateAppointment } from "@/app/actions/admin";
+import { createAppointment, deleteCustomer, saveProduct, updateAppointment } from "@/app/actions/admin";
 import { billAppointment, handInvoice } from "@/app/actions/admin-invoices";
 import { moveAppointment } from "@/app/actions/admin-shop";
+import { moveCar } from "@/app/actions/admin-workshop";
 import { shiftSlot } from "@/lib/admin/calendar";
 import { customersOf, INVOICE_TO_GIVE } from "@/lib/admin/list";
 import { readPriceBook } from "@/lib/admin/price-book";
 import { monthlyRevenue } from "@/lib/admin/revenue";
 import { searchAdmin } from "@/lib/admin/search";
-import { readTodos } from "@/lib/admin/todos";
+import { readWorkshop } from "@/lib/admin/workshop";
 import { db } from "@/lib/db";
 import { createInvoice, creditInvoice } from "@/lib/invoices";
 import { placeOrder } from "@/lib/orders";
@@ -126,13 +128,83 @@ describe("fiche d'une voiture", () => {
   });
 });
 
+describe("une voiture de A à Z", () => {
+  const stage = async (id: string) => (await readWorkshop(undefined, parisBounds())).find((car) => car.id === id)?.stage;
+  const add = async (more: Record<string, string> = {}) => {
+    const form = new FormData();
+    const values = {
+      site: "PROLUXE", service: "Pare-brise", name: "Léa Test", phone: "0639981299", email: "lea@exemple.test", vehicle: "Clio", plate: "cd456ef",
+      scheduledAt: toParisInput(new Date()), durationMin: "90", adminNote: "", ...more,
+    };
+    for (const [name, value] of Object.entries(values)) form.append(name, value);
+    return createAppointment(form);
+  };
+  it("ajoutée, commencée, terminée, facturée, remise, rendue", async () => {
+    expect(await add()).toMatchObject({ goTo: "/admin" });
+    const { id, customer } = await db.appointment.findFirstOrThrow({ include: { customer: true } });
+    expect(customer.email).toBe("lea@exemple.test");
+    expect(await stage(id)).toBe("wait");
+    for (const [move, next] of [["start", "work"], ["finish", "bill"], ["unfinish", "work"], ["finish", "bill"]] as const) {
+      expect((await moveCar(id, move)).ok).toBe(true);
+      expect(await stage(id)).toBe(next);
+    }
+    await bill(id);
+    expect(await stage(id)).toBe("send");
+    await handInvoice((await db.invoice.findFirstOrThrow()).id);
+    expect(await stage(id)).toBe("return");
+    expect((await moveCar(id, "giveBack")).ok).toBe(true);
+    expect(await stage(id)).toBeUndefined();
+    expect((await moveCar(id, "ungiveBack")).ok).toBe(true);
+    expect(await stage(id)).toBe("return");
+  });
+  it("déjà là : le travail commence à l'ajout, même sans heure tapée", async () => {
+    await add({ start: "oui", scheduledAt: "" });
+    expect(await db.appointment.findFirstOrThrow()).toMatchObject({ status: "CONFIRME", startedAt: expect.any(Date), durationMin: 90 });
+  });
+  it("complète une fiche sans e-mail, n'écrase jamais celui qui existe", async () => {
+    await add({ email: "" });
+    await add({ email: "un@exemple.test" });
+    await add({ email: "deux@exemple.test" });
+    expect((await db.customer.findUniqueOrThrow({ where: { phone: "+33639981299" } })).email).toBe("un@exemple.test");
+  });
+  it("un double clic n'avance qu'une fois, une facturée ne se reprend pas", async () => {
+    const { id } = await book({ scheduledAt: new Date() });
+    const twice = await Promise.all([moveCar(id, "finish"), moveCar(id, "finish")]);
+    expect(twice.filter(({ ok }) => ok)).toHaveLength(1);
+    await bill(id);
+    expect((await moveCar(id, "unfinish")).ok).toBe(false);
+    expect((await moveCar(id, "constructor" as never)).ok).toBe(false);
+  });
+  it("reprendre et facturer au même instant : un seul gagne", async () => {
+    for (let round = 0; round < 8; round++) {
+      const { id } = await book({ status: "TERMINE", scheduledAt: new Date() });
+      await Promise.all([bill(id), moveCar(id, "unfinish")]);
+      const { status, _count } = await db.appointment.findUniqueOrThrow({ where: { id }, include: { _count: { select: { invoices: true } } } });
+      expect([status, _count.invoices]).toEqual(["TERMINE", 1]);
+    }
+  });
+  it("reportée à plus tard, elle n'est plus en cours", async () => {
+    const { id } = await book({ scheduledAt: new Date(), startedAt: new Date() });
+    const later = toParisInput(new Date(Date.now() + 3 * 86_400_000));
+    expect((await save(await db.appointment.findUniqueOrThrow({ where: { id } }), { scheduledAt: later })).ok).toBe(true);
+    expect((await db.appointment.findUniqueOrThrow({ where: { id } })).startedAt).toBeNull();
+  });
+  it("le temps prévu reste entre 15 minutes et 10 heures", async () => {
+    const { id } = await book({ durationMin: 580 });
+    expect((await moveCar(id, "longer")).ok).toBe(false);
+    await db.appointment.update({ where: { id }, data: { durationMin: 30 } });
+    expect((await moveCar(id, "shorter")).ok).toBe(false);
+    expect((await moveCar(id, "longer")).ok).toBe(true);
+  });
+});
+
 describe("à envoyer", () => {
   it("compte pareil à l'accueil et dans la liste, et se vide par une remise en main propre", async () => {
     const { id } = await book();
     await bill(id);
     const invoice = await db.invoice.findFirstOrThrow();
     const counts = async () => [
-      (await readTodos(undefined, parisBounds().dayStart)).total,
+      (await readWorkshop(undefined, parisBounds())).filter(({ stage }) => stage === "send").length,
       await db.invoice.count({ where: INVOICE_TO_GIVE }),
     ];
     expect(await counts()).toEqual([1, 1]);
@@ -158,8 +230,8 @@ describe("boutique", () => {
       for (const [name, value] of Object.entries({ name: "Jumeau", condition: "NEUF", priceCents: "10", stock: "1", categoryId, reference: `J${index}` })) form.append(name, value);
       return saveProduct(form);
     };
-    const results = await Promise.allSettled([0, 1, 2, 3].map(create));
-    const refused = results.flatMap((result) => (result.status === "fulfilled" ? [result.value.message] : []));
+    const results = await Promise.all([0, 1, 2, 3].map(create));
+    const refused = results.flatMap((result) => (result.ok ? [] : [result.message]));
     expect(refused.length).toBeGreaterThan(0);
     for (const message of refused) expect(message).toMatch(/nom/);
     expect((await create(await db.product.count({ where: { reference: "J0" } }) ? 0 : 1)).errors).toHaveProperty("reference");
@@ -170,7 +242,7 @@ describe("boutique", () => {
       const { id: productId } = await product();
       const { id } = await db.customer.create({ data: { name: "A", phone } });
       await Promise.allSettled([
-        placeOrder({ name: "A", phone, email: "", message: "", withFitting: false, items: [{ id: productId, quantity: 2 }] }),
+        placeOrder({ name: "A", phone, email: "", message: "", withFitting: false, payNow: false, items: [{ id: productId, quantity: 2 }] }),
         deleteCustomer(id),
       ]);
       const kept = await db.orderItem.count({ where: { productId } });
@@ -244,7 +316,7 @@ describe("chiffre du mois", () => {
   const invoice = (site: "PROLUXE" | "CENTRALE", cents: number) =>
     createInvoice({
       site, orderId: "", appointmentId: "", customerId, buyerName: "Zoé", buyerAddress: "", buyerEmail: "", buyerSiren: "",
-      vehicle: "", plate: "", serviceDate: "2026-12-26", lines: [{ label: "Pose", quantity: 1, unitCents: cents }],
+      vehicle: "", plate: "", vin: "", firstRegistration: "", paymentMethod: "", depositCents: 0, serviceDate: "2026-12-26", lines: [{ label: "Pose", quantity: 1, unitCents: cents }],
     });
   it("retire les avoirs, sépare les garages et range au jour de Paris", async () => {
     const now = fromParisInput("2027-01-02T12:00")!;
@@ -277,7 +349,7 @@ describe("recherche et filtre", () => {
   });
   it("mène à la commande par son numéro exact", async () => {
     const { id } = await product();
-    const order = await placeOrder({ name: "Zoé", phone: "+33639981234", email: "", message: "", withFitting: false, items: [{ id, quantity: 1 }] });
+    const order = await placeOrder({ name: "Zoé", phone: "+33639981234", email: "", message: "", withFitting: false, payNow: false, items: [{ id, quantity: 1 }] });
     expect((await searchAdmin("müller")).map(({ href }) => href)).toContain(`/admin/commandes?numero=${order.number}`);
   });
   it("reste dans le garage choisi", async () => {

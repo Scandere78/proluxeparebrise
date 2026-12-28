@@ -2,11 +2,11 @@ import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Document, Font, Image, Page, renderToBuffer, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { formatEuros } from "@/lib/format";
 import type { Invoice } from "@/lib/generated/prisma/client";
 import type { Site } from "@/lib/generated/prisma/enums";
-import { lineTotal, netUnit, VAT_RATE, type InvoiceLine } from "@/lib/invoice-math";
+import type { InvoiceLine } from "@/lib/invoice-math";
 import type { IssuerData } from "@/lib/invoice-schemas";
+import { invoiceView } from "@/lib/invoice-view";
 import { SITES } from "@/lib/sites";
 
 const file = (...parts: string[]) => path.join(process.cwd(), ...parts);
@@ -26,157 +26,206 @@ Font.registerHyphenationCallback((word) => [word]);
 const readLogo = (site: Site) => readFileSync(file("public", SITES[site].logo.src));
 const LOGO = { PROLUXE: readLogo("PROLUXE"), CENTRALE: readLogo("CENTRALE") };
 
-const COLOR = { PROLUXE: "#E4121C", CENTRALE: "#0070C4" } as const;
+const COLOR = {
+  PROLUXE: { main: "#E4121C", tint: "#FDE9EA" },
+  CENTRALE: { main: "#0070C4", tint: "#E2F0FB" },
+} as const;
+const RULE = "#C3D0DE";
 
 const s = StyleSheet.create({
   page: {
     fontFamily: ["Manrope", "Manrope Ext"],
-    fontSize: 9.5,
-    lineHeight: 1.45,
+    fontSize: 9,
+    lineHeight: 1.4,
     color: "#0B1D36",
-    paddingTop: 44,
-    paddingBottom: 92,
-    paddingHorizontal: 48,
+    paddingTop: 36,
+    paddingBottom: 66,
+    paddingHorizontal: 36,
   },
   row: { flexDirection: "row", justifyContent: "space-between" },
-  // Le bandeau du garage va d'un bord à l'autre : il ressort des marges de la page.
-  banner: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: -44,
-    marginHorizontal: -48,
-    paddingVertical: 22,
-    paddingHorizontal: 48,
-    color: "#FFFFFF",
-  },
-  logo: { width: 84, height: 84, objectFit: "contain" },
-  title: { fontSize: 32, fontWeight: 700, lineHeight: 1.15, textAlign: "right" },
+  logo: { width: 92, height: 92, objectFit: "contain" },
   bold: { fontWeight: 700 },
-  dim: { color: "#4E5A70" },
-  head: { flexDirection: "row", borderBottomWidth: 1.5, paddingBottom: 6, marginTop: 18, fontWeight: 700 },
-  line: { flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: "#D0DAE4", paddingVertical: 8 },
-  label: { flex: 1, paddingRight: 12 },
-  quantity: { width: 46, textAlign: "right" },
-  amount: { width: 84, textAlign: "right" },
-  totals: { alignSelf: "flex-end", width: 230, marginTop: 16 },
-  sum: { paddingHorizontal: 12, paddingVertical: 2 },
-  total: { marginTop: 6, paddingVertical: 9, borderRadius: 4, color: "#FFFFFF", fontSize: 13, fontWeight: 700 },
+  title: {
+    alignSelf: "flex-start",
+    marginTop: 14,
+    paddingVertical: 7,
+    paddingHorizontal: 24,
+    color: "#FFFFFF",
+    fontSize: 19,
+    fontWeight: 700,
+    lineHeight: 1.15,
+  },
+  // Le trait gauche vient du tableau, chaque case pose son trait droit.
+  table: { flexDirection: "row", borderLeftWidth: 0.75, borderColor: RULE },
+  cell: { borderRightWidth: 0.75, borderColor: RULE, paddingHorizontal: 5, paddingVertical: 4 },
+  head: { fontWeight: 700, borderTopWidth: 0.75, textAlign: "center" },
+  closed: { borderBottomWidth: 0.75 },
+  right: { textAlign: "right" },
+  small: { fontSize: 7.5, color: "#4E5A70" },
+  sum: { flexDirection: "row", borderColor: RULE, borderLeftWidth: 0.75, borderRightWidth: 0.75 },
+  sumLabel: { width: 112, paddingHorizontal: 8, paddingVertical: 3 },
+  sumValue: { width: 100, paddingHorizontal: 8, paddingVertical: 3, textAlign: "right" },
   // Placé depuis le haut : avec « bottom », la librairie le perd (4.9.2).
-  footer: { position: "absolute", left: 48, right: 48, fontSize: 7.5, color: "#4E5A70" },
+  footer: { position: "absolute", left: 36, right: 36, fontSize: 7.5, color: "#4E5A70", textAlign: "center" },
 });
+
+const META_WIDTH = [88, 70, 66, 78, 118, 103];
+const LINE_WIDTH = { code: 60, label: 197, quantity: 40, net: 56, unit: 58, total: 76, vat: 36 };
+const COLUMNS = [
+  ["code", "Code"],
+  ["label", "Description"],
+  ["quantity", "Qté"],
+  ["net", "P.U. HT"],
+  ["unit", "P.U. TTC"],
+  ["total", "Montant TTC"],
+  ["vat", "TVA"],
+] as const;
 
 // Les polices PDF n'ont pas l'espace fine insécable que pose Intl.
 const plain = (value: string) => value.replace(/\u202f/g, "\u00a0");
-const euros = (cents: number) => plain(formatEuros(cents));
-const longDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
 
 type Props = Omit<Invoice, "lines" | "seller"> & { lines: InvoiceLine[]; seller: IssuerData };
 
 function InvoiceDocument({ lines, seller, ...invoice }: Props) {
-  const isCredit = invoice.kind === "AVOIR";
-  const isPro = invoice.buyerSiren !== "";
-  const color = COLOR[invoice.site];
-  const word = isCredit ? "Avoir" : "Facture";
+  const view = invoiceView({
+    isCredit: invoice.kind === "AVOIR",
+    number: invoice.number,
+    issuedAt: invoice.issuedAt,
+    serviceDate: invoice.serviceDate,
+    seller,
+    buyer: {
+      name: invoice.buyerName,
+      address: invoice.buyerAddress,
+      code: invoice.buyerCode,
+      siren: invoice.buyerSiren,
+      vehicle: invoice.vehicle,
+      plate: invoice.plate,
+      vin: invoice.vin,
+      firstRegistration: invoice.firstRegistration,
+    },
+    paymentMethod: invoice.paymentMethod,
+    depositCents: invoice.depositCents,
+    lines,
+  });
+  const { main, tint } = COLOR[invoice.site];
   return (
-    <Document title={`${word} ${invoice.number}`} author={seller.legalName} language="fr">
+    <Document title={`${view.title} ${invoice.number}`} author={seller.legalName} language="fr">
       <Page size="A4" style={s.page}>
-        <View style={[s.banner, { backgroundColor: color }]}>
+        <View style={s.row}>
+          <View style={{ width: 300 }}>
+            <Text style={[s.bold, { fontSize: 12.5, lineHeight: 1.2, marginBottom: 5 }]}>{view.seller.name}</Text>
+            {view.seller.lines.map((line) => (
+              <Text key={line}>{line}</Text>
+            ))}
+          </View>
           {/* Image de @react-pdf : elle n'a pas d'attribut alt. */}
           {/* eslint-disable-next-line jsx-a11y/alt-text */}
           <Image src={{ data: LOGO[invoice.site], format: "png" }} style={s.logo} />
-          <View style={{ alignItems: "flex-end" }}>
-            <Text style={s.title}>
-              {word}
+        </View>
+        <View style={{ alignSelf: "flex-end", width: 200, minHeight: 54, marginTop: 8, fontSize: 10.5 }}>
+          <Text style={s.bold}>{view.buyer.name}</Text>
+          {view.buyer.lines.map((line) => (
+            <Text key={line}>{line}</Text>
+          ))}
+        </View>
+
+        <Text style={[s.title, { backgroundColor: main }]}>{view.title}</Text>
+
+        <View style={[s.table, { marginTop: 22 }]}>
+          {view.meta.map(({ label, value }, index) => (
+            <View key={label} style={{ width: META_WIDTH[index] }}>
+              <Text style={[s.cell, s.head, s.closed, { backgroundColor: tint }]}>{label}</Text>
+              <Text style={[s.cell, s.closed, { textAlign: "center", minHeight: 21 }]}>{value}</Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={[s.table, { marginTop: 8 }]} fixed>
+          {COLUMNS.map(([key, label]) => (
+            <Text key={key} style={[s.cell, s.head, s.closed, { width: LINE_WIDTH[key], backgroundColor: tint }]}>
+              {label}
             </Text>
-            <Text style={{ fontSize: 11 }}>{invoice.number}</Text>
-          </View>
+          ))}
         </View>
-
-        <View style={[s.row, { marginTop: 30 }]}>
-          <View style={{ width: 230 }}>
-            <Text style={s.bold}>{seller.legalName}</Text>
-            <Text>{[seller.legalForm, seller.capital && `au capital de ${seller.capital}`].filter(Boolean).join(" ")}</Text>
-            <Text>{seller.headOffice}</Text>
-            <Text>SIREN {seller.siren}</Text>
-            {seller.rcs !== "" && <Text>{seller.rcs}</Text>}
-            {!seller.vatExempt && <Text>TVA {seller.vatNumber}</Text>}
-          </View>
-          <View style={{ width: 210 }}>
-            <Text style={s.dim}>Client</Text>
-            <Text style={s.bold}>{invoice.buyerName}</Text>
-            {invoice.buyerAddress !== "" && <Text>{invoice.buyerAddress}</Text>}
-            {isPro && <Text>SIREN {invoice.buyerSiren}</Text>}
-            {(invoice.vehicle || invoice.plate) !== "" && (
-              <Text style={{ marginTop: 6 }}>
-                Véhicule : {[invoice.vehicle, invoice.plate].filter(Boolean).join(", ")}
+        {view.vehicle.length > 0 && (
+          <View style={s.table} wrap={false}>
+            {COLUMNS.map(([key]) => (
+              <Text key={key} style={[s.cell, { width: LINE_WIDTH[key] }]}>
+                {key === "label" ? view.vehicle.join("\n") : ""}
               </Text>
-            )}
+            ))}
           </View>
-        </View>
-
-        <Text style={[s.dim, { marginTop: 24 }]}>
-          Émis{isCredit ? "" : "e"} le {longDate.format(invoice.issuedAt)}, prestation ou vente du{" "}
-          {longDate.format(invoice.serviceDate)}
-        </Text>
-
-        <View style={[s.head, { borderBottomColor: color }]} fixed>
-          <Text style={s.label}>Désignation</Text>
-          <Text style={s.quantity}>Qté</Text>
-          <Text style={s.amount}>{seller.vatExempt ? "Prix unitaire" : "Prix unit. HT"}</Text>
-          <Text style={s.amount}>{seller.vatExempt ? "Total" : "Total TTC"}</Text>
-        </View>
-        {lines.map((line, index) => (
-          <View key={index} style={s.line} wrap={false}>
-            <Text style={s.label}>{line.label}</Text>
-            <Text style={s.quantity}>{String(line.quantity).replace(".", ",")}</Text>
-            <Text style={s.amount}>{euros(netUnit(line.unitCents, seller.vatExempt))}</Text>
-            <Text style={s.amount}>{euros(lineTotal(line))}</Text>
+        )}
+        {view.lines.map((line, index) => (
+          <View key={index} style={s.table} wrap={false}>
+            {COLUMNS.map(([key]) => (
+              <Text
+                key={key}
+                style={[s.cell, { width: LINE_WIDTH[key] }, key === "code" || key === "label" ? {} : s.right]}
+              >
+                {plain(line[key])}
+              </Text>
+            ))}
           </View>
         ))}
+        {/* Les colonnes descendent jusqu'au bas de la feuille, même avec une seule ligne. */}
+        <View style={[s.table, s.closed, { flexGrow: 1, minHeight: 10 }]}>
+          {COLUMNS.map(([key]) => (
+            <View key={key} style={[s.cell, { width: LINE_WIDTH[key] }]} />
+          ))}
+        </View>
 
-        <View style={s.totals} wrap={false}>
-          {!seller.vatExempt && (
-            <>
-              <View style={[s.row, s.sum]}>
-                <Text>Total HT</Text>
-                <Text>{euros(invoice.netCents)}</Text>
-              </View>
-              <View style={[s.row, s.sum]}>
-                <Text>TVA {VAT_RATE} %</Text>
-                <Text>{euros(invoice.vatCents)}</Text>
-              </View>
-            </>
+        <View wrap={false} style={{ marginTop: 10 }}>
+          {view.note !== "" && (
+            <View style={{ marginBottom: 6 }}>
+              <Text style={s.bold}>Important</Text>
+              <Text>{view.note}</Text>
+            </View>
           )}
-          <View style={[s.row, s.sum, s.total, { backgroundColor: color }]}>
-            <Text>{isCredit ? "Total de l'avoir" : seller.vatExempt ? "Total à payer" : "Total TTC"}</Text>
-            <Text>{euros(invoice.totalCents)}</Text>
+          {view.legal.map((line) => (
+            <Text key={line} style={s.small}>
+              {line}
+            </Text>
+          ))}
+          <View style={[s.row, { marginTop: 12 }]}>
+            {view.vat ? (
+              <View style={[s.table, { alignSelf: "flex-start" }]}>
+                {[
+                  ["Taux", view.vat.rate],
+                  ["Base HT", view.vat.net],
+                  ["Montant TVA", view.vat.amount],
+                ].map(([label, value], index) => (
+                  <View key={label} style={{ width: [46, 72, 82][index] }}>
+                    <Text style={[s.cell, s.head, s.closed, { backgroundColor: tint }]}>{label}</Text>
+                    <Text style={[s.cell, s.closed, s.right]}>{plain(value)}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <View />
+            )}
+            <View>
+              {view.sums.map(({ label, value }, index) => (
+                <View key={label} style={[s.sum, index === 0 ? { borderTopWidth: 0.75 } : {}]}>
+                  <Text style={[s.sumLabel, { backgroundColor: tint }]}>{label}</Text>
+                  <Text style={s.sumValue}>{plain(value)}</Text>
+                </View>
+              ))}
+              <View style={{ flexDirection: "row", backgroundColor: main, color: "#FFFFFF", fontSize: 11.5, fontWeight: 700 }}>
+                <Text style={[s.sumLabel, { paddingVertical: 6 }]}>{view.due.label}</Text>
+                <Text style={[s.sumValue, { paddingVertical: 6 }]}>{plain(view.due.value)}</Text>
+              </View>
+            </View>
           </View>
         </View>
 
-        {seller.vatExempt && <Text style={{ marginTop: 14 }}>TVA non applicable, art. 293 B du code général des impôts</Text>}
-        {!isCredit && (
-          <View style={{ marginTop: 22 }} wrap={false}>
-            <Text>{seller.paymentTerms}. Règlement au plus tard le {longDate.format(invoice.issuedAt)}.</Text>
-            <Text>Escompte pour paiement anticipé : néant.</Text>
-            <Text>
-              En cas de retard : pénalités au taux de trois fois l&apos;intérêt légal
-              {isPro ? ", et indemnité forfaitaire de 40 € pour frais de recouvrement" : ""}.
-            </Text>
-          </View>
-        )}
-
-        {seller.insurance !== "" && (
-          <Text style={[s.footer, { top: 782 }]} fixed>
-            Assurance professionnelle : {seller.insurance}
-          </Text>
-        )}
+        <Text style={[s.footer, { top: 788 }]} fixed>
+          {plain(view.registration)}
+        </Text>
         <Text
-          style={[s.footer, { top: 795 }]}
+          style={[s.footer, { top: 806, textAlign: "right" }]}
           fixed
-          render={({ pageNumber, totalPages }) =>
-            `${seller.legalName}, SIREN ${seller.siren}${totalPages > 1 ? `, page ${pageNumber} sur ${totalPages}` : ""}`
-          }
+          render={({ pageNumber, totalPages }) => `${pageNumber} sur ${totalPages}`}
         />
       </Page>
     </Document>

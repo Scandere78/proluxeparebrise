@@ -52,6 +52,16 @@ export const INVOICE_TO_GIVE = {
   creditedById: null,
 } satisfies Prisma.InvoiceWhereInput;
 
+/** L'argent attendu, du client ou de son assurance. */
+export const INVOICE_TO_COLLECT = { kind: "FACTURE", paidAt: null, creditedById: null } satisfies Prisma.InvoiceWhereInput;
+
+/** Payées en ligne, puis annulées, rétractées ou mal remboursées : l'argent est encore chez nous. */
+export const ORDER_TO_REFUND = {
+  paidAt: { not: null },
+  refundedAt: null,
+  OR: [{ status: "ANNULEE" }, { withdrawalDue: true }, { refundFailedAt: { not: null } }],
+} satisfies Prisma.OrderWhereInput;
+
 /** Les clients d'un garage. Une fiche sans aucune visite reste visible partout, elle vient d'être créée. */
 export const customersOf = (site: Site): Prisma.CustomerWhereInput => ({
   OR: [

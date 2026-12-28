@@ -1,7 +1,7 @@
 import { Empty, Filters, PageHead, Pager, SearchBox, StatusTabs } from "@/components/admin/list-parts";
 import { ORDER_INCLUDE, OrderRow } from "@/components/admin/order-row";
 import { ORDER_STATUS } from "@/lib/admin/labels";
-import { customerSearch, paging, readListParams } from "@/lib/admin/list";
+import { customerSearch, ORDER_TO_REFUND, paging, readListParams } from "@/lib/admin/list";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { OrderStatus } from "@/lib/generated/prisma/enums";
@@ -16,8 +16,8 @@ export default async function OrdersPage({ searchParams }: Props) {
   const search = customerSearch(params.q);
   const where = params.numero
     ? { number: params.numero }
-    : { status, OR: search ? [{ customer: search }, ...(number ? [{ number }] : [])] : undefined };
-  const [orders, total, groups] = await Promise.all([
+    : { ...(params.statut === "rembourser" ? ORDER_TO_REFUND : { status }), AND: search ? { OR: [{ customer: search }, ...(number ? [{ number }] : [])] } : undefined };
+  const [orders, total, groups, toRefund] = await Promise.all([
     db.order.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -26,6 +26,7 @@ export default async function OrdersPage({ searchParams }: Props) {
     }),
     db.order.count({ where }),
     db.order.groupBy({ by: ["status"], _count: true }),
+    db.order.count({ where: ORDER_TO_REFUND }),
   ]);
 
   return (
@@ -35,8 +36,8 @@ export default async function OrdersPage({ searchParams }: Props) {
         <StatusTabs
           base="/admin/commandes"
           params={params}
-          options={ORDER_STATUS}
-          counts={Object.fromEntries(groups.map((g) => [g.status, g._count]))}
+          options={{ ...(toRefund > 0 && { rembourser: "À rembourser" }), ...ORDER_STATUS }}
+          counts={{ rembourser: toRefund, ...Object.fromEntries(groups.map((g) => [g.status, g._count])) }}
         />
         <SearchBox base="/admin/commandes" params={params} placeholder="Nom, téléphone ou numéro" />
       </Filters>

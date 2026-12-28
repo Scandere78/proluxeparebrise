@@ -2,6 +2,8 @@ import { ChevronDown } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Gifts } from "@/components/proluxe/gifts";
+import { Workshops } from "@/components/proluxe/workshops";
 import { CallButton } from "@/components/site/call-button";
 import { GoogleRating } from "@/components/site/google-rating";
 import { FAQ, GLASS_SERVICES } from "@/lib/proluxe-content";
@@ -10,9 +12,9 @@ import { getSettings } from "@/lib/settings";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Pare-brise à Épône (78) : réparation et remplacement | Proluxe Pare-Brise",
+  title: "Pare-brise à Épône (78) et Rouen (76) | Proluxe Pare-Brise",
   description:
-    "Impact, fissure ou vitre cassée : Proluxe Pare-Brise répare et remplace tous les vitrages auto à Épône. Franchise offerte, pose en 1 h 30, véhicule de prêt.",
+    "Impact, fissure ou vitre cassée : Proluxe Pare-Brise répare et remplace tous les vitrages auto à Épône et à Rouen. Franchise offerte, pose en 1 h 30, véhicule de prêt.",
   alternates: { canonical: "/" },
 };
 
@@ -40,7 +42,7 @@ export default async function ProluxeHome() {
             <br />
             <em>Changé en 1&nbsp;h&nbsp;30</em>
           </h1>
-          <p>À Épône, toutes marques. On s&apos;occupe de votre assurance.</p>
+          <p>À Épône et à Rouen, toutes marques. On s&apos;occupe de votre assurance.</p>
           <div className="photo-hero-actions">
             <CallButton phone={settings.phone} className="btn-action btn-big" />
             <Link href="/rendez-vous" className="btn btn-white btn-big">
@@ -57,6 +59,8 @@ export default async function ProluxeHome() {
           <li key={promise}>{promise}</li>
         ))}
       </ul>
+
+      {settings.offerTitle && <Gifts />}
 
       <section className="py-16 lg:py-24">
         <div className="wrap">
@@ -93,8 +97,8 @@ export default async function ProluxeHome() {
             <em>choisir à votre place</em>
           </h2>
           <p>
-            Votre assurance n&apos;a pas le droit de vous imposer un garage. C&apos;est la loi, article L.211-5-1 du Code
-            des assurances.
+            Vous choisissez votre réparateur, pas votre assurance. C&apos;est la loi n°&nbsp;2014-344 du 17 mars 2014,
+            article L.211-5-1 du Code des assurances.
           </p>
           <Link href="/assurance" className="link">
             Comment ça se passe avec l&apos;assurance
@@ -129,12 +133,14 @@ export default async function ProluxeHome() {
               <dt>Voiture de prêt</dt>
               <dd>Gratuite</dd>
             </div>
-            {settings.offerTitle && (
-              <div>
-                <dt>En cadeau</dt>
-                <dd>{settings.offerTitle}</dd>
-              </div>
-            )}
+            <div>
+              <dt>Étanchéité</dt>
+              <dd>Garantie à vie</dd>
+            </div>
+            <div>
+              <dt>Pare-brise</dt>
+              <dd>Norme 43R</dd>
+            </div>
           </dl>
         </div>
       </section>
@@ -155,6 +161,8 @@ export default async function ProluxeHome() {
           </div>
         </div>
       </section>
+
+      <Workshops settings={settings} />
     </>
   );
 }

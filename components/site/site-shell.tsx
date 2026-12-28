@@ -1,3 +1,4 @@
+import { JsonLd } from "@/components/site/json-ld";
 import { CallBar } from "@/components/site/call-bar";
 import { SiteFooter, mapsHref } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -25,9 +26,9 @@ export async function SiteShell({ site, children }: { site: Site; children: Reac
     },
     hasMap: mapsHref(site, settings),
     openingHoursSpecification: settings.hours.flatMap((slot, index) =>
-      slot
-        ? [{ "@type": "OpeningHoursSpecification", dayOfWeek: SCHEMA_DAYS[index], opens: slot.open, closes: slot.close }]
-        : [],
+      (!slot ? [] : slot.pause ? [[slot.open, slot.pause.from], [slot.pause.to, slot.close]] : [[slot.open, slot.close]]).map(
+        ([opens, closes]) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: SCHEMA_DAYS[index], opens, closes }),
+      ),
     ),
   };
 
@@ -48,11 +49,7 @@ export async function SiteShell({ site, children }: { site: Site; children: Reac
       </div>
       <SiteFooter site={site} settings={settings} />
       <CallBar phone={settings.phone} booking={SITES[site].booking} />
-      <script
-        type="application/ld+json"
-        // « < » est échappé : un réglage saisi ne peut pas refermer la balise.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(business).replace(/</g, "\\u003c") }}
-      />
+      <JsonLd data={business} />
     </div>
   );
 }

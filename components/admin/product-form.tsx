@@ -13,6 +13,15 @@ import type { Product } from "@/lib/generated/prisma/client";
 
 const euros = (cents?: number | null) => (cents ? (cents / 100).toFixed(2).replace(".", ",") : "");
 
+const GradeSelect = ({ label, name, grades, value }: { label: string; name: string; grades: string; value?: string }) => (
+  <AdminSelect label={label} name={name} defaultValue={value ?? ""}>
+    <option value="">Aucune</option>
+    {[...grades].map((grade) => (
+      <option key={grade}>{grade}</option>
+    ))}
+  </AdminSelect>
+);
+
 export function ProductForm({ product, categories }: { product?: Product; categories: { id: string; name: string }[] }) {
   return (
     <AdminForm action={saveProduct} className="grid gap-5 sm:grid-cols-6">
@@ -78,6 +87,20 @@ export function ProductForm({ product, categories }: { product?: Product; catego
             </option>
           ))}
         </AdminSelect>
+      </fieldset>
+
+      <fieldset className="grid grid-cols-2 gap-4 border-t border-line pt-5 sm:col-span-6 sm:grid-cols-5">
+        <legend className="float-left mb-1 font-bold">Étiquette européenne du pneu</legend>
+        <p className="col-span-full -mt-2 text-sm text-dim">Obligatoire près du prix pour un pneu neuf. Tout est écrit sur l&apos;étiquette collée au pneu.</p>
+        <GradeSelect label="Consommation" name="labelFuel" grades="ABCDE" value={product?.labelFuel} />
+        <GradeSelect label="Sol mouillé" name="labelWet" grades="ABCDE" value={product?.labelWet} />
+        <AdminInput label="Bruit, en dB" name="labelNoiseDb" inputMode="numeric" placeholder="71" defaultValue={product?.labelNoiseDb ?? ""} />
+        <GradeSelect label="Classe de bruit" name="labelNoise" grades="ABC" value={product?.labelNoise} />
+        <AdminInput label="Numéro EPREL" name="eprelId" inputMode="numeric" defaultValue={product?.eprelId} />
+        <label className="col-span-full flex min-h-11 cursor-pointer items-center gap-3">
+          <input type="checkbox" name="labelSnow" defaultChecked={product?.labelSnow} className="size-5" />
+          Pneu neige, symbole montagne et flocon (3PMSF)
+        </label>
       </fieldset>
 
       <AdminTextarea

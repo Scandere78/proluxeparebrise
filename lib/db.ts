@@ -9,9 +9,10 @@ function createClient() {
   const adapter = new PrismaPg({
     connectionString: process.env.DATABASE_URL ?? "",
     max: 5,
-    connectionTimeoutMillis: 5_000,
+    // Une base Neon endormie ou un pic de visites : mieux vaut attendre un peu que montrer une erreur.
+    connectionTimeoutMillis: 15_000,
   });
-  return new PrismaClient({ adapter });
+  return new PrismaClient({ adapter, transactionOptions: { maxWait: 15_000 } });
 }
 
 export const db = globalForPrisma.prisma ?? createClient();

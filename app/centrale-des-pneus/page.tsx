@@ -1,63 +1,52 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { Aisles } from "@/components/centrale/aisles";
 import { FittingPrice } from "@/components/centrale/fitting-price";
 import { MiniCar } from "@/components/centrale/mini-car";
-import { PartFinder } from "@/components/centrale/part-finder";
 import { ProductCard } from "@/components/centrale/product-card";
+import { Seasons } from "@/components/centrale/seasons";
+import { TyreFinder } from "@/components/centrale/tyre-finder";
 import { TyreReader } from "@/components/centrale/tyre-reader";
 import { VisitBlock } from "@/components/site/visit-block";
 import { getHomeCatalog } from "@/lib/catalog";
-import { bookingFor, WORKSHOP } from "@/lib/centrale-content";
+import { bookingFor } from "@/lib/centrale-content";
 import { getSettings } from "@/lib/settings";
 import { SHOP_PATH } from "@/lib/sites";
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: { absolute: "Pièces auto et pneus à Épône (78) | La Centrale des Pneus" },
+  title: { absolute: "Pneus neufs et montage à Épône (78) | La Centrale des Pneus" },
   description:
-    "Pneus toutes marques, pièces détachées, mécanique et carrosserie à Épône. Réservez en ligne, payez et faites monter à l'atelier.",
+    "Pneus été, hiver et 4 saisons à Épône. Choisissez votre taille, réservez en ligne, payez et faites monter à l'atelier.",
   alternates: { canonical: "/centrale-des-pneus" },
 };
 
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
-
 export default async function CentraleHome() {
-  const [settings, proluxe, { products, sizes, categories }] = await Promise.all([
-    getSettings("CENTRALE"),
-    getSettings("PROLUXE"),
-    getHomeCatalog(),
-  ]);
+  const [settings, { products, sizes }] = await Promise.all([getSettings("CENTRALE"), getHomeCatalog()]);
 
   return (
     <>
       <section className="on-dark home-hero">
         <h1>
-          La bonne pièce
+          Vos pneus,
           <br />
-          pour votre voiture
+          montés à Épône
         </h1>
-        <p>Réservez-la ici, on la monte à Épône.</p>
-        {categories.length > 0 ? (
-          <PartFinder categories={categories} sizes={sizes} />
+        <p>Choisissez la taille, on s&apos;occupe du montage.</p>
+        {sizes.length > 0 ? (
+          <TyreFinder sizes={sizes} />
         ) : (
-          <>
-            <Link href="/centrale-des-pneus/rendez-vous" className="btn btn-white relative z-10 min-h-14 px-7 text-lg">
-              Demander un prix
-            </Link>
-            <MiniCar />
-          </>
+          <Link href={bookingFor("Recherche de pneu")} className="btn btn-white relative z-10 min-h-14 px-7 text-lg">
+            Demander un prix
+          </Link>
         )}
+        <MiniCar part="pneus" />
       </section>
 
-      {categories.length > 0 && (
-        <section>
-          <h2 className="sr-only">Les rayons</h2>
-          <Aisles categories={categories} />
-        </section>
-      )}
+      <section>
+        <h2 className="sr-only">Choisir par saison</h2>
+        <Seasons />
+      </section>
 
       <section className="overflow-hidden bg-sky pt-20 lg:pt-24">
         <div className="wrap">
@@ -101,48 +90,16 @@ export default async function CentraleHome() {
         </section>
       )}
 
-      <section className="grid lg:grid-cols-2">
-        <div className="relative min-h-72 sm:min-h-96 lg:order-last">
-          <Image
-            src="/photos/optique.webp"
-            alt="Remise à neuf d'une optique de phare"
-            fill
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="object-cover"
-          />
-        </div>
-        <div className="px-5 py-16 sm:px-8 lg:py-24 lg:pl-[max(2rem,calc((100vw-77.5rem)/2+2rem))] lg:pr-16">
-          <h2 className="title title-lg">Pas que les pneus</h2>
-          {settings.offerTitle && (
-            <p className="mt-4 max-w-prose text-lg">
-              <strong className="text-action">{settings.offerTitle}</strong> {lowerFirst(settings.offerText)}
-            </p>
-          )}
-          <ul className="mt-8 divide-y divide-line border-y border-line">
-            {WORKSHOP.filter(({ service }) => service !== "Montage de pneus").map(({ service, text }) => (
-              <li key={service}>
-                <Link href={bookingFor(service)} className="group block py-6">
-                  <h3 className="title title-md decoration-action decoration-2 underline-offset-4 group-hover:underline">
-                    {service}
-                  </h3>
-                  <p className="mt-2 max-w-prose text-dim">{text}</p>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="on-dark photo-hero photo-band">
-        <Image src="/photos/pose-pare-brise.webp" alt="" fill sizes="100vw" className="object-cover" />
-        <div className="photo-hero-text">
+      <section className="on-dark bg-action py-16 text-center text-white lg:py-24">
+        <div className="wrap">
           <h2 className="title title-lg">
-            Pare-brise fissuré&nbsp;?
+            Pare-brise à changer&nbsp;?
             <br />
-            C&apos;est la porte à côté
+            <span className="text-sun">4 pneus neufs offerts</span>
           </h2>
-          <p className="mb-7 mt-4 max-w-xl text-lg">
-            Proluxe Pare-Brise le change en 1&nbsp;h&nbsp;30{proluxe.offerTitle && `, avec ${lowerFirst(proluxe.offerTitle)}`}.
+          <p className="mx-auto mb-8 mt-5 max-w-xl text-lg">
+            C&apos;est l&apos;un des cadeaux de Proluxe Pare-Brise, à la même adresse, pour tout remplacement. Conditions à
+            l&apos;atelier.
           </p>
           <Link href="/" className="btn btn-white btn-big">
             Passer chez Proluxe

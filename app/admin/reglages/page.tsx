@@ -2,6 +2,9 @@ import Link from "next/link";
 import { saveSettings } from "@/app/actions/admin";
 import { AdminForm, AdminInput, AdminTextarea, FormStatus, SubmitButton } from "@/components/admin/admin-form";
 import { IssuerForm } from "@/components/admin/issuer-form";
+import { ClosedDaysField } from "@/components/admin/closed-days-field";
+import { Connections } from "@/components/admin/connections";
+import { LoanCars } from "@/components/admin/loan-cars";
 import { HoursField } from "@/components/admin/hours-field";
 import { PasswordForm } from "@/components/admin/password-form";
 import { SignOut } from "@/components/admin/sign-out";
@@ -54,6 +57,18 @@ export default async function SettingsPage({ searchParams }: Props) {
         <AdminInput label="Conditions de l'offre" name="offerText" maxLength={160} defaultValue={settings.offerText} />
         <HoursField hours={settings.hours} />
         <AdminInput
+          label="Voitures en même temps"
+          name="bays"
+          inputMode="numeric"
+          defaultValue={settings.bays}
+          hint="Au-delà, le créneau n'est plus proposé en ligne."
+        />
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 self-center">
+          <input type="checkbox" name="openHolidays" defaultChecked={settings.openHolidays} className="size-5" />
+          Ouvert les jours fériés
+        </label>
+        <ClosedDaysField days={settings.closedDays} />
+        <AdminInput
           label="Note Google"
           name="googleRating"
           placeholder="4,9"
@@ -76,11 +91,27 @@ export default async function SettingsPage({ searchParams }: Props) {
           hint="Un prix par ligne, exemple : Pneu runflat : 30 € par pneu. Vide, la grille disparaît du site."
           className="sm:col-span-2"
         />
+        <AdminInput
+          label="Médiateur de la consommation"
+          name="mediator"
+          maxLength={300}
+          defaultValue={settings.mediator}
+          hint="Nom et adresse. La loi l'impose pour vendre à des particuliers."
+        />
+        <AdminInput label="Site du médiateur" name="mediatorUrl" type="url" placeholder="https://" defaultValue={settings.mediatorUrl} />
         <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
           <SubmitButton>Mettre le site à jour</SubmitButton>
           <FormStatus />
         </div>
       </AdminForm>
+      <section id="pret" className="mt-20 border-t border-line pt-12">
+        <h2 className="title title-md mb-6">Voitures de prêt</h2>
+        <LoanCars key={site} site={site} />
+      </section>
+      <section id="branchements" className="mt-20 border-t border-line pt-12">
+        <h2 className="title title-md mb-6">Branchements</h2>
+        <Connections />
+      </section>
       <section id="factures" className="mt-20 border-t border-line pt-12">
         <h2 className="title title-md">Factures de {SITES[site].name}</h2>
         <p className="mb-8 mt-2 max-w-prose text-dim">

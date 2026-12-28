@@ -7,10 +7,10 @@ import { placeOrder, setOrderStatus } from "@/lib/orders";
 import { createFromSupplier, SEPARATE } from "@/lib/suppliers";
 import { consume, networkOf } from "@/lib/rate-limit";
 
-const ORDER = { name: "Test", phone: "+33600000000", email: "client@exemple.test", message: "", withFitting: false };
+const ORDER = { name: "Test", phone: "+33600000000", email: "client@exemple.test", message: "", withFitting: false, payNow: false };
 const INVOICE = {
   site: "PROLUXE" as const, orderId: "", appointmentId: "", customerId: "", buyerName: "Zoé Müller", buyerAddress: "1 rue de l'Église, 78680 Épône",
-  buyerEmail: "client@exemple.test", buyerSiren: "", vehicle: "Clio", plate: "AA-001-AA", serviceDate: "2026-12-26",
+  buyerEmail: "client@exemple.test", buyerSiren: "", vehicle: "Clio", plate: "AA-001-AA", vin: "", firstRegistration: "", paymentMethod: "" as const, depositCents: 0, serviceDate: "2026-12-26",
   lines: [{ label: "Pare-brise", quantity: 1, unitCents: 30000 }],
 };
 let productId = "";
@@ -232,6 +232,19 @@ describe("factures", () => {
   it("refuse un total nul sans consommer de numéro", async () => {
     await expect(createInvoice({ ...INVOICE, lines: [{ label: "x", quantity: 1, unitCents: 0 }] })).rejects.toThrow(/total/i);
     expect((await createInvoice(INVOICE)).number).toMatch(/-0001$/);
+  });
+  it("déduit l'acompte du net à payer sans toucher au total, et refuse un acompte trop grand", async () => {
+    const invoice = await createInvoice({ ...INVOICE, depositCents: 10000 });
+    expect(invoice).toMatchObject({ totalCents: 30000, depositCents: 10000 });
+    expect(await creditInvoice(invoice.id)).toMatchObject({ totalCents: -30000, depositCents: 0 });
+    await expect(createInvoice({ ...INVOICE, depositCents: 30001 })).rejects.toThrow(/acompte/);
+  });
+  it("porte le code du client et la référence de la pièce", async () => {
+    const { id } = await order(1);
+    await db.product.update({ where: { id: productId }, data: { reference: "REF-9" } });
+    const invoice = await createInvoiceFromOrder(id);
+    expect(invoice.buyerCode).toMatch(/^CL\d{5}$/);
+    expect(invoice.lines).toMatchObject([{ code: "REF-9" }]);
   });
   it("garde les factures quand le client est effacé, avec le même PDF", async () => {
     const customer = await db.customer.create({ data: { name: "A", phone: "+33611111111" } });

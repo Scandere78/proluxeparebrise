@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
-import { SHOP_PATH } from "@/lib/sites";
+import { SHOP_PATH, TERMS_PATH } from "@/lib/sites";
 import { SITE_URL } from "@/lib/site-url";
 
 export const revalidate = 3600;
 
 const PAGES = ["/", "/vitrages", "/assurance", "/rendez-vous", "/centrale-des-pneus", SHOP_PATH,
-  "/centrale-des-pneus/atelier", "/centrale-des-pneus/rendez-vous"];
+  "/centrale-des-pneus/atelier", "/centrale-des-pneus/rendez-vous", TERMS_PATH];
 
 async function readProducts() {
   try {

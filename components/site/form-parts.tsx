@@ -63,3 +63,26 @@ export function FormError({ message }: { message?: string }) {
     </p>
   );
 }
+
+export function CheckField({ name, error, children }: { name: string; error?: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1 leading-snug">
+        <input
+          type="checkbox"
+          name={name}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? id : undefined}
+          className="size-5 shrink-0 accent-[rgb(var(--action))]"
+        />
+        <span>{children}</span>
+      </label>
+      {error && (
+        <p id={id} className="text-sm font-bold text-action">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

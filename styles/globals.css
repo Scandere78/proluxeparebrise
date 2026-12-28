@@ -22,13 +22,38 @@
     --hero: 0 112 196;
   }
 
+  /* Le back-office prend la couleur du garage affiché. Les deux ensemble : anthracite et jaune. */
   [data-site="ADMIN"] {
-    --ink: 11 29 54;
-    --dim: 78 95 120;
-    --mist: 238 245 253;
-    --line: 218 229 242;
+    --ink: 23 26 33;
+    --dim: 82 88 101;
+    --mist: 240 241 244;
+    --line: 220 223 229;
+    --brand: 45 51 64;
+    --deep: 23 26 33;
+    --ground: 217 221 227;
+    --rail: 58 65 80;
+    --button: 255 242 0;
+    --button-hover: 255 224 0;
+    --on-button: 23 26 33;
     color: rgb(var(--ink));
-    font-family: var(--font-admin), system-ui, sans-serif;
+  }
+  [data-site="ADMIN"]:has([data-garage="PROLUXE"]) {
+    --brand: 200 15 24;
+    --deep: 92 8 14;
+    --ground: 240 219 219;
+    --rail: 208 17 27;
+    --button: 214 16 26;
+    --button-hover: 176 12 20;
+    --on-button: 255 255 255;
+  }
+  [data-site="ADMIN"]:has([data-garage="CENTRALE"]) {
+    --brand: 0 101 178;
+    --deep: 3 46 88;
+    --ground: 206 223 238;
+    --rail: 0 116 204;
+    --button: 0 101 178;
+    --button-hover: 0 78 140;
+    --on-button: 255 255 255;
   }
 
   html {
@@ -154,9 +179,12 @@
     @apply bg-mist text-ink hover:bg-line;
   }
 
-  /* Dans le back-office, le rouge ne sert qu'à prévenir : les boutons sont bleus. */
   [data-site="ADMIN"] .btn-action {
-    @apply bg-brand hover:bg-deep;
+    background: rgb(var(--button));
+    color: rgb(var(--on-button));
+  }
+  [data-site="ADMIN"] .btn-action:hover {
+    background: rgb(var(--button-hover));
   }
   [data-site="ADMIN"] .link {
     text-decoration-color: rgb(var(--brand));
@@ -188,6 +216,41 @@
 
   .field[aria-invalid="true"] {
     @apply border-2 border-action;
+  }
+
+  /* Prise de rendez-vous : le jour, puis l'heure. */
+  .slot-day {
+    @apply grid min-h-[4.75rem] place-items-center content-center rounded-md bg-mist py-2 text-sm leading-tight transition-colors duration-150 hover:bg-line;
+  }
+  .slot-day b {
+    @apply text-2xl leading-none tabular-nums;
+  }
+  .slot-day[aria-pressed="true"] {
+    @apply bg-deep text-white;
+  }
+  .slot-time {
+    @apply grid min-h-12 cursor-pointer place-items-center rounded-md border border-[#8a93a5] font-bold tabular-nums transition-colors duration-150 hover:border-action;
+  }
+  .slot-time:has(:checked) {
+    @apply border-action bg-action text-white;
+  }
+  .slot-time:has(:focus-visible) {
+    outline: 3px solid rgb(var(--ink));
+    outline-offset: 2px;
+  }
+
+  /* Suivi du client : la bande se remplit jusqu'à l'étape en cours. */
+  .track-line {
+    @apply grid;
+  }
+  .track-line li {
+    @apply border-t-8 border-line pt-3 text-sm text-dim sm:text-base;
+  }
+  .track-line li[data-done] {
+    @apply border-action text-ink;
+  }
+  .track-line li[aria-current] {
+    @apply font-extrabold;
   }
 
   .price {
@@ -451,6 +514,27 @@ dialog::backdrop {
   text-transform: uppercase;
 }
 
+/* L'offre du flyer, en jaune, écrite aussi gros que sur le papier. */
+.gifts {
+  @apply bg-sun py-14 text-ink lg:py-20;
+}
+.gifts ul {
+  @apply my-10 flex flex-col items-center justify-between gap-3 lg:my-14 lg:flex-row;
+}
+.gifts li.title {
+  @apply text-center text-action;
+  font-size: clamp(4rem, 7.4vw, 6.75rem);
+  line-height: 0.86;
+  white-space: nowrap;
+}
+.gifts li span {
+  @apply mt-2 block text-ink;
+  font-size: 0.42em;
+}
+.gift-or {
+  @apply text-2xl font-extrabold lg:text-3xl;
+}
+
 .glass-card {
   @apply relative isolate block overflow-hidden rounded-md bg-ink text-white;
 }
@@ -706,39 +790,66 @@ dialog::backdrop {
 /* ---------- Back-office ---------- */
 
 [data-site="ADMIN"] .title-lg {
-  font-size: 1.875rem;
+  font-size: 1.75rem;
 }
 [data-site="ADMIN"] .title-md {
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   letter-spacing: -0.02em;
 }
 
 .admin-shell {
-  @apply min-h-dvh bg-white;
+  @apply min-h-dvh;
+  background: rgb(var(--ground));
 }
 .admin-rail {
-  @apply bg-deep text-white;
-}
-.admin-main {
-  @apply mx-auto w-full min-w-0 max-w-[1260px];
-}
-.admin-nav a,
-.search-button {
-  @apply relative flex items-center gap-[13px] rounded font-semibold text-white/80;
-  transition:
-    background-color 150ms,
-    color 150ms;
-}
-.admin-nav a:hover,
-.search-button:hover {
   @apply text-white;
+  background: linear-gradient(rgb(var(--rail)), rgb(var(--deep)) 85%);
+}
+/* Une page est une feuille posée sur le fond ; l'accueil, lui, est fait de panneaux séparés. */
+.admin-main {
+  @apply min-w-0 rounded-tile bg-white;
+}
+.admin-main:has(> .home-head) {
+  @apply bg-transparent;
+}
+.home-plan,
+.cars,
+.home-orders {
+  @apply rounded-tile bg-white p-4 md:p-5;
 }
 .admin-rail :focus-visible {
   outline-color: #fff;
+  outline-offset: -3px;
+}
+.rail-tile {
+  @apply relative grid shrink-0 place-items-center;
+}
+.rail-garages button {
+  @apply flex items-center font-semibold;
+  transition: opacity 150ms;
+}
+.rail-garages button[data-off] {
+  opacity: 0.5;
+}
+.rail-garages button[data-off] .rail-tile {
+  filter: grayscale(1);
+  transform: scale(0.72);
+}
+.rail-garages button[data-off]:hover {
+  opacity: 1;
+}
+.rail-garages button[aria-pressed="true"] .rail-tile {
+  box-shadow: 0 0 0 3px #fff200;
+}
+.rail-garages .rail-tile {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .nav-loading {
-  @apply absolute right-4 size-2 rounded-full bg-current opacity-0;
+  @apply absolute left-1 top-1 size-2 rounded-full bg-current opacity-0;
   animation: late 1ms 180ms forwards;
+}
+.nav-count {
+  @apply absolute grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-xs font-bold tabular-nums text-ink;
 }
 .loading-late {
   opacity: 0;
@@ -752,121 +863,133 @@ dialog::backdrop {
 
 @media (min-width: 768px) {
   .admin-shell {
+    --closed: 5.25rem;
+    --open: 15rem;
+    --tile: clamp(2.75rem, 7dvh, 3rem);
+    --logo: clamp(2.75rem, 8dvh, 3.75rem);
     display: grid;
-    grid-template-columns: 5.25rem minmax(0, 1fr);
+    grid-template-columns: var(--closed) minmax(0, 1fr);
   }
+  /* La colonne a toujours sa largeur ouverte, on n'en montre que les icônes : rien ne bouge à l'écran quand elle s'ouvre. */
   .admin-rail {
-    @apply sticky top-0 flex h-dvh flex-col gap-1 px-3 py-5;
+    @apply no-scrollbar sticky top-0 z-40 flex h-dvh flex-col gap-1 overflow-y-auto px-3 py-4;
+    width: var(--open);
+    clip-path: inset(0 calc(var(--open) - var(--closed)) 0 0);
+    transition: clip-path 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .admin-logos {
-    --size: 3.75rem;
-    width: var(--size);
-    height: 7.5rem;
-    margin-bottom: 1.25rem;
+  .admin-rail:hover:not(:has(dialog[open])),
+  .admin-rail:not(:has(dialog[open])):has(:focus-visible) {
+    clip-path: inset(0 -2rem 0 0);
+    box-shadow: 8px 0 24px rgb(11 29 54 / 0.18);
   }
-  .admin-main {
-    @apply px-8 pb-14 pt-8;
+  .rail-garages {
+    @apply mb-2 grid gap-1.5 border-b border-white/20 pb-3;
+  }
+  .rail-tile {
+    @apply w-[3.75rem] rounded;
+    height: var(--tile);
+  }
+  .rail-garages .rail-tile {
+    @apply rounded-full bg-white p-[3px];
+    width: var(--logo);
+    height: var(--logo);
+    margin-inline: calc((3.75rem - var(--logo)) / 2);
+  }
+  .rail-garages button {
+    @apply rounded-full;
+  }
+  .nav-label {
+    @apply whitespace-nowrap;
   }
   .admin-nav {
-    @apply flex flex-col gap-1;
+    @apply flex min-h-0 flex-1 flex-col gap-1;
   }
   .admin-nav a,
-  .search-button {
-    @apply h-[46px] w-full justify-center px-3.5;
+  .search-button,
+  .rail-garages button {
+    @apply w-full shrink-0 gap-3 rounded text-left text-white/90;
+    height: var(--tile);
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    transition: background-color 150ms;
+  }
+  .rail-garages button {
+    height: var(--logo);
+  }
+  .admin-nav a:hover,
+  .search-button:hover,
+  .rail-garages button:hover {
+    @apply bg-white/10 text-white;
+  }
+  .admin-nav a:active,
+  .search-button:active,
+  .rail-garages button:active {
+    @apply bg-white/20;
   }
   .admin-nav a[aria-current] {
+    @apply text-white;
+  }
+  .admin-nav a[aria-current] .rail-tile {
     @apply bg-white text-deep;
   }
-  .search-button {
-    @apply mb-4;
+  .admin-nav a:last-of-type,
+  .admin-nav a[href="/admin/reglages"] {
+    margin-top: auto;
   }
   .nav-count {
-    @apply absolute right-1.5 top-1 grid h-[1.375rem] min-w-[1.375rem] place-items-center rounded-md bg-sun px-1 text-xs font-bold text-ink;
+    @apply right-0 -top-0.5;
   }
-}
-@media (min-width: 768px) and (max-width: 1099px) {
-  .nav-label,
-  .search-button .key {
-    @apply sr-only;
+  .admin-main {
+    @apply m-4 px-7 pb-14 pt-6;
   }
-  .admin-rail .logo-slot {
-    left: 0;
-    top: 0;
-  }
-  .admin-rail .logo-proluxe {
-    transform: none;
-  }
-  .admin-rail .logo-centrale {
-    transform: translateY(80%);
-  }
-  .admin-rail [data-current="PROLUXE"] .logo-centrale,
-  .admin-rail [data-current="CENTRALE"] .logo-proluxe {
-    opacity: 0.45;
+  .admin-main:has(> .home-head) {
+    @apply m-0 px-5 pb-4 pt-5;
   }
 }
 @media (min-width: 1100px) {
-  .admin-shell {
-    grid-template-columns: 14.75rem minmax(0, 1fr);
-  }
-  .admin-rail {
-    @apply px-4;
-  }
-  .admin-logos {
-    --size: 4.75rem;
-    width: 8.25rem;
-    height: 5.25rem;
-    margin: 0 0 1.5rem 0.75rem;
-  }
   .admin-main {
-    @apply px-14 pb-16 pt-9;
-  }
-  .admin-nav a,
-  .search-button {
-    @apply justify-start;
-  }
-  .search-button {
-    @apply bg-white/10 pr-2.5 hover:bg-white/15;
-  }
-  .nav-count {
-    @apply static ml-auto text-sm tabular-nums;
-  }
-  .search-button .key {
-    @apply border-transparent bg-white/10 text-white/80;
+    @apply px-10 pb-16 pt-8;
   }
 }
 @media (max-width: 767px) {
   .admin-shell {
-    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
   .admin-rail {
-    @apply flex items-center justify-between px-5 py-3;
+    @apply flex items-center justify-between px-4 py-2;
   }
-  .admin-logos {
-    --size: 4rem;
-    width: 7.5rem;
-    margin-left: -0.5rem;
+  .rail-garages {
+    @apply flex gap-1;
   }
-  .search-button {
-    @apply -mr-2 size-12 justify-center text-white;
+  .rail-garages .rail-tile {
+    @apply size-12 rounded-full bg-white p-[3px];
   }
+  .rail-garages .nav-label,
   .search-button .nav-label {
     @apply sr-only;
   }
+  .search-button {
+    @apply -mr-2 grid size-12 place-items-center;
+  }
   .admin-main {
-    @apply px-5 pt-5;
+    @apply m-2 px-4 pb-6 pt-4;
+  }
+  .admin-main:has(> .home-head) {
+    @apply m-0 px-3;
   }
   .admin-nav {
-    @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white;
+    @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(5,minmax(0,1fr))] border-t border-line bg-white;
     padding-bottom: env(safe-area-inset-bottom);
   }
   .admin-nav a {
-    @apply h-[4.5rem] flex-col justify-center gap-1 rounded-none text-xs text-dim hover:text-ink;
+    @apply flex h-16 flex-col items-center justify-center gap-1 text-[clamp(0.6875rem,3.1vw,0.75rem)] font-semibold leading-4 text-dim;
   }
   .admin-nav a[aria-current] {
     @apply text-brand;
   }
   .nav-count {
-    @apply absolute left-1/2 top-2 ml-2.5 grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-[11px] font-bold text-ink;
+    @apply -right-3.5 -top-1.5;
   }
 }
 
@@ -946,6 +1069,9 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .admin-rail {
+    transition: none;
+  }
   .palette[open],
   .toast,
   .drawer[open],
@@ -966,6 +1092,540 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .board-car {
     transition: none;
+  }
+}
+
+/* Accueil : le planning du jour, puis les voitures à faire avancer. */
+.home-head {
+  @apply mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-4;
+}
+.home-plan {
+  @apply mb-4;
+}
+.home-grid {
+  @apply grid gap-4;
+}
+.home-side {
+  @apply grid min-w-0 content-start gap-4;
+}
+/* Le chiffre du mois : le seul panneau foncé, à la couleur du garage. */
+.chart {
+  @apply rounded-tile p-5 text-white;
+  --dim: 224 227 233;
+  --line: 255 255 255;
+  background: linear-gradient(160deg, rgb(var(--rail)), rgb(var(--deep)));
+}
+.home-orders {
+  @apply bg-[#ffe45c];
+  --dim: 74 66 20;
+  --line: 214 184 40;
+}
+.garage-now {
+  @apply flex items-center gap-1.5 font-semibold text-dim;
+}
+@media (min-width: 1280px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
+}
+/* L'accueil sur un écran : tout s'arrête à la hauteur de « Réglages », en bas de la colonne. */
+@media (min-width: 1024px) and (min-height: 620px) {
+  .admin-main:has(> .home-head) {
+    @apply flex h-dvh flex-col pb-4;
+    padding-top: clamp(0.75rem, 2dvh, 1.25rem);
+  }
+  .home-head {
+    margin-bottom: clamp(0.5rem, 1.4dvh, 1rem);
+  }
+  .home-plan {
+    @apply mb-3 px-4 pb-2 pt-3;
+  }
+  .home-work {
+    @apply flex-1;
+    min-height: 15rem;
+  }
+  .home-grid {
+    @apply h-full gap-3;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .cars {
+    @apply flex h-full min-h-0 flex-col px-4 pb-1 pt-2;
+  }
+  .cars .stages {
+    @apply mt-2 shrink-0;
+  }
+  .cars .stages button {
+    @apply min-h-12 flex-row items-center justify-start gap-2;
+  }
+  .car-list {
+    @apply mt-1 grid min-h-0 flex-1 overflow-hidden;
+    grid-template-rows: repeat(var(--fit, 1), minmax(0, 1fr));
+    grid-auto-rows: 4.25rem;
+  }
+  .car-list .car-row {
+    @apply py-0;
+  }
+  .car-list .car-time {
+    @apply mt-1 h-1;
+  }
+  .car-more {
+    display: none;
+  }
+  .plan {
+    /* Le planning garde environ un tiers de l'écran, quel que soit le nombre de voitures en même temps. */
+    --row: clamp(2.75rem, calc(28dvh / var(--rows)), 4.5rem);
+  }
+  .plan-slot {
+    container-type: size;
+  }
+  /* Trois lignes ne tiennent plus : l'heure se lit déjà sur l'échelle. */
+  @container (max-height: 3.4rem) {
+    .plan-time {
+      display: none;
+    }
+  }
+  .chart {
+    @apply flex items-baseline gap-x-5 py-3;
+  }
+  .chart p {
+    @apply mt-0;
+  }
+  .chart-body,
+  .chart .chart-legend,
+  .home-orders {
+    display: none;
+  }
+}
+@media (min-width: 1280px) and (min-height: 620px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(17rem, 23vw, 22rem);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .home-side {
+    @apply flex min-h-0 flex-col gap-3;
+  }
+  .chart {
+    @apply min-h-0 flex-1 flex-col items-stretch p-5;
+  }
+  .chart-body {
+    @apply mt-4 min-h-0 flex-1;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .chart-plot {
+    height: auto;
+  }
+  .home-orders {
+    @apply px-4 py-3;
+    display: block;
+  }
+  .home-orders h2 {
+    @apply whitespace-nowrap text-[1.0625rem];
+  }
+  .home-orders li:nth-child(n + 2) {
+    display: none;
+  }
+}
+@media (min-width: 1280px) and (min-height: 860px) {
+  .chart .chart-legend {
+    @apply mt-3 flex;
+  }
+}
+/* Peu de hauteur : on garde le nom de la première commande, ses boutons sont à un clic. */
+@media (min-width: 1280px) and (min-height: 620px) and (max-height: 999px) {
+  .home-orders ul {
+    @apply mt-0;
+  }
+  .home-orders li {
+    @apply py-0;
+  }
+  .home-orders li > :not(a) {
+    display: none;
+  }
+}
+/* Ici, même le nom prendrait la place de la courbe. */
+@media (min-width: 1280px) and (min-height: 620px) and (max-height: 699px) {
+  .home-orders ul {
+    display: none;
+  }
+}
+@media (min-width: 1440px) and (min-height: 620px) {
+  .car-list .car-row {
+    grid-template-columns: 7.5rem minmax(13rem, 1.15fr) minmax(8.25rem, 0.8fr) minmax(10rem, 0.95fr) 14.25rem;
+  }
+  .car-list .car-state p {
+    @apply whitespace-nowrap;
+  }
+  .car-service {
+    @apply truncate;
+  }
+}
+.views,
+.choice {
+  @apply flex gap-1 rounded bg-mist p-1;
+}
+.views {
+  @apply mb-3 bg-white;
+}
+.views button,
+.choice span {
+  @apply grid min-h-11 w-full cursor-pointer place-items-center rounded-lg px-2 text-center font-semibold text-dim transition-colors duration-150 hover:text-ink;
+}
+.views button[aria-pressed="true"],
+.choice input:checked + span {
+  @apply bg-deep text-white;
+}
+.choice {
+  @apply flex-wrap;
+}
+.choice label {
+  @apply relative min-w-fit flex-1;
+}
+.choice input {
+  @apply absolute inset-0 cursor-pointer appearance-none rounded-lg;
+}
+
+.plan {
+  --unit: 4.5rem;
+  --name: 7.5rem;
+}
+.plan {
+  @apply relative;
+}
+.plan-heading {
+  @apply absolute left-0 top-0 max-lg:sr-only;
+}
+.plan-hours span,
+.plan-hour {
+  @apply absolute text-sm tabular-nums text-dim;
+}
+.plan-lanes,
+.plan-track {
+  @apply relative;
+}
+.plan-name {
+  @apply flex items-center gap-2 font-bold;
+}
+.plan-hour a {
+  @apply grid size-full place-items-center text-brand opacity-0 transition-opacity duration-150 hover:bg-mist hover:opacity-100;
+}
+.plan-slot {
+  @apply absolute z-10 p-0.5;
+}
+.plan-car {
+  @apply flex size-full flex-col justify-center overflow-hidden rounded-lg px-2 text-[0.8125rem] leading-[1.35];
+  transition: filter 150ms, transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.plan-car:hover {
+  filter: brightness(0.94);
+}
+.plan-car:active {
+  transform: scale(0.985);
+}
+.plan-title {
+  @apply flex min-w-0 items-center gap-1 font-bold;
+}
+.plan-plate,
+.plan-time {
+  @apply truncate tabular-nums;
+}
+.plan-proluxe {
+  --solid: #d5111b;
+  --pale: #fde4e5;
+  --word: #8e0b12;
+}
+.plan-centrale {
+  --solid: #0068b8;
+  --pale: #dcecfa;
+  --word: #004a86;
+}
+.plan-work {
+  background: var(--solid);
+  color: #fff;
+}
+.plan-wait {
+  background: var(--pale);
+  color: var(--word);
+  box-shadow: inset 0 0 0 1.5px var(--solid);
+}
+.plan-done {
+  background: var(--pale);
+  color: var(--word);
+}
+.plan-now-layer {
+  @apply pointer-events-none absolute z-[5];
+}
+.plan-now {
+  @apply absolute bg-ink;
+}
+.plan-now span {
+  @apply absolute whitespace-nowrap rounded-md bg-ink px-1.5 text-xs font-bold leading-5 tabular-nums text-white;
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .plan {
+    --name: 6.75rem;
+  }
+  .plan-car {
+    @apply px-1.5 text-xs leading-[1.4];
+  }
+}
+@media (min-width: 1024px) {
+  .plan-hours {
+    @apply relative h-7;
+    margin-left: var(--name);
+  }
+  .plan-hours span {
+    left: calc(var(--at) * 100%);
+  }
+  .plan-lanes {
+    @apply border-b border-line;
+  }
+  .plan-lane {
+    @apply grid border-t border-line;
+    grid-template-columns: var(--name) minmax(0, 1fr);
+  }
+  .plan-track {
+    height: calc(var(--tracks) * var(--row, 4.75rem) + 0.5rem);
+  }
+  .plan-hour {
+    @apply inset-y-0 border-l border-line;
+    left: calc(var(--at) * 100%);
+    width: calc(100% / var(--hours));
+  }
+  .plan-slot {
+    top: calc(var(--track) * var(--row, 4.75rem) + 0.25rem);
+    left: calc(var(--at) * 100%);
+    width: calc(var(--span) * 100%);
+    height: var(--row, 4.75rem);
+  }
+  .plan-now-layer {
+    inset: 0 0 0 var(--name);
+  }
+  .plan-now {
+    @apply inset-y-0 w-0.5 -translate-x-1/2;
+    left: calc(var(--at) * 100%);
+  }
+  .plan-now span {
+    @apply -top-6 left-1/2 -translate-x-1/2;
+    /* Cache l'heure ronde juste derrière, sinon un chiffre dépasse. */
+    box-shadow: -1rem 0 0 white, 1rem 0 0 white;
+  }
+}
+@media (max-width: 1023px) {
+  .plan {
+    --name: 2.25rem;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+  .plan-hours {
+    @apply relative;
+    margin-top: var(--name);
+    height: calc(var(--hours) * var(--unit));
+  }
+  .plan-hours span {
+    @apply -translate-y-1/2;
+    top: calc(var(--at) * 100%);
+  }
+  .plan-lanes {
+    @apply flex;
+  }
+  .plan-lane {
+    @apply min-w-0 border-l border-line;
+    flex: 1 1 0;
+  }
+  .plan-name {
+    @apply px-2;
+    height: var(--name);
+  }
+  .plan-track {
+    height: calc(var(--hours) * var(--unit));
+  }
+  .plan-hour {
+    @apply inset-x-0 border-t border-line;
+    top: calc(var(--at) * 100%);
+    height: var(--unit);
+  }
+  .plan-slot {
+    top: calc(var(--at) * 100%);
+    left: calc(var(--track) * 100% / var(--side));
+    width: calc(100% / var(--side));
+    height: calc(var(--span) * 100%);
+  }
+  .plan-car {
+    @apply justify-start px-1.5 py-1 text-xs leading-[1.3];
+  }
+  .plan-title .truncate {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .plan-car > span {
+    flex-shrink: 0;
+  }
+  /* L'échelle à gauche dit déjà l'heure, et la hauteur la durée. */
+  .plan-time {
+    display: none;
+  }
+  .plan-plate {
+    @apply whitespace-normal text-[0.6875rem];
+    letter-spacing: -0.02em;
+  }
+  .plan-title {
+    @apply items-start;
+  }
+  .plan-now-layer {
+    inset: var(--name) 0 0;
+  }
+  .plan-now {
+    @apply inset-x-0 h-0.5 -translate-y-1/2;
+    top: calc(var(--at) * 100%);
+  }
+  .plan-now span {
+    @apply -left-11 top-1/2 -translate-y-1/2 px-1 text-[0.6875rem];
+  }
+}
+
+/* Les étapes, dans l'ordre : chacune pointe vers la suivante. */
+.stages {
+  @apply mt-4 grid grid-cols-3 gap-1.5 md:grid-cols-6 md:gap-0;
+}
+/* Du jaune, il faut agir, au vert, la voiture repart : la même teinte se retrouve sur chaque ligne. */
+[data-stage="call"] {
+  --stage: #ffd23f;
+}
+[data-stage="wait"] {
+  --stage: #f2dc5c;
+}
+[data-stage="work"] {
+  --stage: #cfdc62;
+}
+[data-stage="bill"] {
+  --stage: #a3d572;
+}
+[data-stage="send"] {
+  --stage: #7acb8b;
+}
+[data-stage="return"] {
+  --stage: #54bd94;
+}
+.stages button {
+  @apply flex min-h-16 flex-col justify-center rounded px-3 text-left text-sm font-semibold leading-tight text-ink transition-[filter] duration-150;
+  background: var(--stage);
+}
+.stages button:hover {
+  filter: brightness(0.93);
+}
+.stages button:disabled {
+  @apply bg-mist text-dim;
+}
+.stages button[aria-pressed="true"] {
+  @apply bg-ink text-white;
+}
+.car-stage {
+  @apply w-max rounded-md px-2 text-[0.9375rem] font-bold leading-6;
+  background: var(--stage);
+}
+.stages button:focus-visible {
+  outline-offset: -4px;
+}
+.stage-count {
+  @apply text-xl font-bold leading-6 tabular-nums;
+}
+@media (min-width: 768px) {
+  .stages button {
+    @apply rounded-none pl-6 pr-2;
+    margin-right: -0.5rem;
+    clip-path: polygon(0 0, calc(100% - 0.875rem) 0, 100% 50%, calc(100% - 0.875rem) 100%, 0 100%, 0.875rem 50%);
+  }
+  .stages button:first-child {
+    @apply rounded-l pl-4;
+    clip-path: polygon(0 0, calc(100% - 0.875rem) 0, 100% 50%, calc(100% - 0.875rem) 100%, 0 100%);
+  }
+  .stages button:last-child {
+    margin-right: 0;
+  }
+}
+
+.car-row {
+  @apply grid items-center gap-x-4 gap-y-3 py-4;
+  grid-template: "name plate" "state state" "acts acts" / minmax(0, 1fr) auto;
+}
+.car-plate {
+  @apply justify-self-start text-[0.9375rem];
+  grid-area: plate;
+}
+.car-name {
+  @apply min-w-0;
+  grid-area: name;
+}
+.car-client {
+  @apply hidden min-w-0 leading-snug;
+  grid-area: client;
+}
+.car-state {
+  @apply flex min-w-0 flex-wrap items-baseline gap-x-2 leading-snug md:block;
+  grid-area: state;
+}
+.car-time {
+  @apply mt-1.5 block h-1.5 w-full overflow-hidden md:max-w-40 rounded-full bg-line;
+}
+.car-time span {
+  @apply block h-full rounded-full;
+}
+.car-acts {
+  @apply flex gap-2;
+  grid-area: acts;
+}
+.act {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded px-4 text-[0.9375rem] font-bold text-ink;
+  background: rgb(var(--mist));
+  transition: background-color 150ms, transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.act:hover {
+  background: rgb(var(--line));
+}
+.act:active {
+  transform: scale(0.97);
+}
+.act:disabled {
+  @apply cursor-wait opacity-60;
+}
+.act-main {
+  @apply bg-ink text-white;
+}
+.act-main:hover {
+  @apply bg-[#3a4152];
+}
+.home-side .act {
+  background: #fff;
+}
+.home-side .act:hover {
+  @apply bg-white/70;
+}
+@media (max-width: 767px) {
+  .car-acts .act {
+    @apply min-h-12 flex-1;
+  }
+}
+@media (min-width: 768px) {
+  .car-row {
+    grid-template: "plate name state acts" / 7.5rem minmax(0, 1fr) minmax(0, 0.9fr) 14.25rem;
+  }
+  .car-acts {
+    @apply justify-end;
+  }
+  .act-call {
+    @apply w-11 px-0;
+  }
+}
+@media (min-width: 1100px) {
+  .car-row {
+    grid-template: "plate name client state acts" / 7.5rem minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0, 0.95fr) 14.25rem;
+  }
+  .car-client {
+    display: block;
   }
 }
 
@@ -1014,101 +1674,202 @@ dialog::backdrop {
 }
 .sheet {
   --garage: #e4121c;
+  --tint: #fde9ea;
+  --rule: #c3d0de;
   container-type: inline-size;
   @apply overflow-hidden rounded-md bg-white text-ink shadow-[0_0_0_1px_rgb(11_29_54/.08),0_18px_44px_rgb(0_56_112/.16)];
 }
 .sheet[data-site-color="CENTRALE"] {
   --garage: #0070c4;
+  --tint: #e2f0fb;
 }
+/* Proportions de la feuille A4 : 1 cqw vaut un centième de sa largeur. */
 .sheet-page {
-  min-height: 128cqw;
-  font-size: max(2.65cqw, 0.6875rem);
-  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  min-height: 141.4cqw;
+  padding: 6cqw 6cqw 3cqw;
+  font-size: max(1.52cqw, 0.6875rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 .sheet-head {
-  @apply flex items-center justify-between text-right text-white;
-  padding: 4cqw 7cqw;
-  background: var(--garage);
+  @apply flex items-start justify-between gap-4;
 }
-.sheet-logo {
-  width: 17cqw;
-  height: 17cqw;
-  object-fit: contain;
+.sheet-head b {
+  font-size: 1.4em;
+}
+.sheet-head img {
+  flex: none;
+  width: 15.5cqw;
+  min-width: 4.5rem;
+  height: auto;
+}
+.sheet-buyer {
+  align-self: flex-end;
+  width: 34cqw;
+  min-width: 9rem;
+  min-height: 9cqw;
+  margin-top: 1.5cqw;
+  font-size: 1.15em;
 }
 .sheet-title {
-  font-size: 7.4cqw;
+  align-self: flex-start;
+  margin-top: 2.4cqw;
+  padding: 0.3em 1.25em;
+  background: var(--garage);
+  color: #fff;
+  font-size: 2.1em;
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-.sheet-body {
-  padding: 6cqw 7cqw 7cqw;
-}
-.sheet-parties {
-  @apply grid grid-cols-2;
-  gap: 5cqw;
-  overflow-wrap: anywhere;
-}
-.sheet-dates {
-  @apply text-dim;
-  margin-top: 5cqw;
+  line-height: 1.15;
 }
 .sheet-empty {
   @apply font-medium text-dim;
 }
-.sheet table {
-  width: 100%;
-  margin-top: 5cqw;
-  font-variant-numeric: tabular-nums;
-}
-.sheet th {
-  padding-bottom: 1.6cqw;
-  border-bottom: 2px solid var(--garage);
+.sheet :is(dt, th) {
   font-weight: 700;
 }
-.sheet td {
-  padding-block: 2.2cqw;
-  vertical-align: top;
-  @apply border-b border-line;
+.sheet-meta {
+  display: grid;
+  grid-template-columns: 84fr 70fr 66fr 88fr 112fr 103fr;
+  margin-top: 3.7cqw;
+  border: solid var(--rule);
+  border-width: 1px 0 0 1px;
+  text-align: center;
 }
-.sheet :is(th, td) {
+/* Titres et valeurs partagent leurs rangées : une case haute agrandit ses voisines. */
+.sheet-meta > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+.sheet-meta :is(dt, dd) {
+  padding: 0.4em;
+  border: solid var(--rule);
+  border-width: 0 1px 1px 0;
+}
+.sheet-meta dt,
+.sheet-lines th,
+.sheet-sums dt {
+  background: var(--tint);
+}
+.sheet-lines {
+  flex: 1;
+  width: 100%;
+  margin-top: 1.4cqw;
+  border: 1px solid var(--rule);
+}
+.sheet-lines :is(th, td) {
+  padding: 0.45em 0.6em;
+  border-left: 1px solid var(--rule);
   text-align: right;
+  vertical-align: top;
   white-space: nowrap;
 }
-.sheet :is(th, td) + :is(th, td) {
-  padding-left: 2.5cqw;
+.sheet-lines th {
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
 }
-.sheet :is(th, td):first-child {
-  width: 100%;
+.sheet-lines td:nth-child(-n + 2) {
   text-align: left;
   white-space: normal;
 }
-.sheet dl {
-  width: 58%;
-  margin: 5cqw 0 0 auto;
-  font-variant-numeric: tabular-nums;
+.sheet-lines :is(th, td):nth-child(1) {
+  min-width: 11.5cqw;
 }
-.sheet dl > div {
-  @apply flex justify-between;
-  padding: 0.8cqw 3cqw;
+.sheet-lines :is(th, td):nth-child(2) {
+  width: 100%;
 }
-.sheet dl > .sheet-total {
-  align-items: baseline;
-  margin-top: 1.5cqw;
-  padding-block: 2.4cqw;
-  border-radius: 6px;
+/* La dernière rangée prend toute la hauteur libre, comme sur le papier. */
+.sheet-lines tr {
+  height: 1px;
+}
+.sheet-lines .sheet-fill {
+  height: auto;
+}
+.sheet-note {
+  margin-top: 1.7cqw;
+  white-space: pre-line;
+}
+.sheet-legal {
+  @apply text-dim;
+  margin-top: 1cqw;
+  font-size: max(0.84em, 0.6875rem);
+}
+.sheet-foot {
+  @apply flex items-start justify-between gap-4;
+  margin-top: 2cqw;
+}
+.sheet-vat {
+  grid-template-columns: 46fr 72fr 82fr;
+  width: 38cqw;
+  margin: 0;
+}
+.sheet-vat dd {
+  text-align: right;
+}
+.sheet-sums {
+  width: 40.5cqw;
+  margin-left: auto;
+  border: solid var(--rule);
+  border-width: 1px 1px 0;
+}
+.sheet-sums > div {
+  display: grid;
+  grid-template-columns: 112fr 100fr;
+}
+.sheet-sums :is(dt, dd) {
+  padding: 0.3em 0.8em;
+}
+.sheet-sums dt {
+  font-weight: 400;
+}
+.sheet-sums dd {
+  text-align: right;
+}
+.sheet-sums .sheet-due {
+  margin-inline: -1px;
   background: var(--garage);
   color: #fff;
-  font-size: 1.35em;
+  font-size: 1.28em;
+}
+.sheet-due :is(dt, dd) {
+  background: none;
   font-weight: 700;
 }
-.sheet dl + p {
+.sheet-registration {
+  @apply text-center text-dim;
   margin-top: 4cqw;
+  font-size: max(0.84em, 0.6875rem);
+}
+/* Feuille étroite, sur téléphone : le code, le HT et le taux se lisent déjà dans le PDF et le récapitulatif. */
+@container (max-width: 36rem) {
+  .sheet-page {
+    padding: 1.25rem 1rem 1rem;
+  }
+  .sheet-meta:not(.sheet-vat) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .sheet-lines :is(th, td):is(:nth-child(1), :nth-child(4), :nth-child(7)) {
+    display: none;
+  }
+  .sheet-lines :is(th, td):nth-child(2) {
+    border-left: 0;
+  }
+  .sheet-foot {
+    flex-direction: column;
+  }
+  .sheet-vat,
+  .sheet-sums {
+    width: 100%;
+  }
 }
 
 /* ---------- Connexion au back-office ---------- */
 
 .login {
+  --brand: 0 112 196;
   @apply relative isolate grid min-h-dvh place-items-center overflow-hidden bg-brand px-5 py-10;
 }
 .login::before {

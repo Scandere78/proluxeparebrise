@@ -44,7 +44,8 @@ export const config = {
     "/rendez-vous",
     "/centrale-des-pneus/rendez-vous",
     "/connexion",
-    "/api/:path*",
+    // Stripe et la tâche du soir ont leur propre clé, et ne doivent jamais être refusés.
+    "/api/((?!stripe|cron).*)",
     "/media/:path*",
   ],
 };

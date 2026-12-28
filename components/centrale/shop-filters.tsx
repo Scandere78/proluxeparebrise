@@ -57,7 +57,7 @@ export function ShopFilters({ filters, categories, sizes }: Props) {
           type="search"
           name="q"
           defaultValue={filters.q}
-          placeholder="Marque, pièce, référence"
+          placeholder="Marque ou référence"
           maxLength={60}
           className="field pr-12"
         />

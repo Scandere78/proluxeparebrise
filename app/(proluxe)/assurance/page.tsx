@@ -7,7 +7,7 @@ import { FAQ } from "@/lib/proluxe-content";
 export const metadata: Metadata = {
   title: "Bris de glace et assurance : vous choisissez le garage | Proluxe Pare-Brise",
   description:
-    "Déclaration, prise en charge, franchise offerte : comment faire remplacer votre pare-brise à Épône avec votre assurance, sans avancer les frais.",
+    "Déclaration, prise en charge, franchise offerte : comment faire remplacer votre pare-brise à Épône ou Rouen avec votre assurance, sans avancer les frais.",
   alternates: { canonical: "/assurance" },
 };
 
@@ -16,7 +16,7 @@ export default function InsurancePage() {
     <>
       <PageTop title="Votre assurance paie, vous choisissez le garage">
         <p>
-          C&apos;est écrit dans la loi du 17 mars 2014, à l&apos;article L.211-5-1 du Code des assurances. Un garage
+          C&apos;est écrit dans la loi n°&nbsp;2014-344 du 17 mars 2014, à l&apos;article L.211-5-1 du Code des assurances. Un garage
           agréé est un conseil, pas une obligation.
         </p>
       </PageTop>
@@ -46,7 +46,7 @@ export default function InsurancePage() {
           <h2 className="font-bold">À dire à votre assureur</h2>
           <p className="title title-lg mt-4">
             «&nbsp;J&apos;ai un bris de glace. Mon réparateur est Proluxe{" "}
-            <span className="whitespace-nowrap">Pare-Brise</span>, à Épône.&nbsp;»
+            <span className="whitespace-nowrap">Pare-Brise</span>.&nbsp;»
           </p>
           <p className="mt-10 font-bold">À garder sous la main</p>
           <p className="mt-1">Votre numéro de contrat, votre plaque et la date du bris.</p>

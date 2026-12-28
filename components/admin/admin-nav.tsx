@@ -19,7 +19,7 @@ const ICONS = {
 
 type Props = { garage: Site | null; counts: { orders: number; appointments: number } };
 
-/** Colonne sur ordinateur ; sur téléphone, le quotidien en bas et le reste derrière « Menu ». */
+/** Colonne d'icônes sur ordinateur, les mots sortent au survol ; sur téléphone, le quotidien en bas et le reste derrière « Menu ». */
 export function AdminNav({ garage, counts }: Props) {
   const path = usePathname();
   // Une demande de rendez-vous fait partie du calendrier.
@@ -37,24 +37,25 @@ export function AdminNav({ garage, counts }: Props) {
           <Link
             key={href}
             href={href}
-            title={label}
             aria-current={isActive(href) ? "page" : undefined}
             className={index < ON_PHONE_BAR ? "" : "desk-only"}
           >
-            <Icon aria-hidden strokeWidth={1.8} className="size-[21px] shrink-0" />
-            <span className="nav-label">{label}</span>
-            {count > 0 && (
-              <span className="nav-count">
-                {count}
-                <span className="sr-only"> à traiter</span>
-              </span>
-            )}
-            <Loading />
+            <span className="rail-tile">
+              <Icon aria-hidden strokeWidth={1.8} className="size-[22px]" />
+              {count > 0 && <span aria-hidden className="nav-count">{count}</span>}
+              <Loading />
+            </span>
+            <span className="nav-label">
+              {label}
+              {count > 0 && <span className="sr-only">, {count} à traiter</span>}
+            </span>
           </Link>
         );
       })}
       <Link href="/admin/menu" aria-current={inMenu ? "page" : undefined} className="phone-only">
-        <Menu aria-hidden strokeWidth={1.8} className="size-[21px]" />
+        <span className="rail-tile">
+          <Menu aria-hidden strokeWidth={1.8} className="size-[22px]" />
+        </span>
         <span className="nav-label">Menu</span>
       </Link>
     </nav>

@@ -76,4 +76,37 @@ export function setQuantity(id: string, quantity: number) {
   );
 }
 
+const PAYING_KEY = "centrale-paiement";
+
 export const clearCart = () => write([]);
+
+/** Parti payer chez Stripe : la sélection ne se vide qu'au retour, une fois la commande payée. */
+export function markPaying(orderPage: string) {
+  try {
+    sessionStorage.setItem(PAYING_KEY, orderPage);
+  } catch {
+    // Stockage bloqué : la sélection reste, le client la vide lui-même.
+  }
+}
+
+function readPaying() {
+  try {
+    return sessionStorage.getItem(PAYING_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Page de la commande dont le paiement est resté ouvert, dans cet onglet. */
+export const usePaying = () => useSyncExternalStore(subscribe, readPaying, () => null);
+
+/** La commande est payée, ou annulée : seule la première vide la sélection. */
+export function endPaying(orderPage: string, paid: boolean) {
+  try {
+    if (sessionStorage.getItem(PAYING_KEY) !== orderPage) return;
+    sessionStorage.removeItem(PAYING_KEY);
+    if (paid) clearCart();
+  } catch {
+    // Voir markPaying().
+  }
+}

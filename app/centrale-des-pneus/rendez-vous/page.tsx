@@ -5,7 +5,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Prendre rendez-vous",
-  description: "Montage de pneus, mécanique, carrosserie ou pièce à trouver : demandez un créneau à Épône.",
+  description: "Montage de pneus, pose de roues ou pneu à trouver : choisissez votre horaire en ligne.",
   alternates: { canonical: "/centrale-des-pneus/rendez-vous" },
 };
 
@@ -14,7 +14,7 @@ export default function CentraleBooking() {
     <BookingPage
       site="CENTRALE"
       title="Réservez votre passage à l'atelier"
-      intro="Montage, mécanique, carrosserie ou pièce à trouver : on vous rappelle avec un créneau et un prix."
+      intro="Choisissez un horaire pour un montage ou une pose. Pour un pneu à trouver, on vous rappelle avec un prix."
     />
   );
 }

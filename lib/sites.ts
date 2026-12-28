@@ -21,7 +21,7 @@ export const SITES = {
     siren: "108 218 264",
     home: "/centrale-des-pneus",
     booking: "/centrale-des-pneus/rendez-vous",
-    call: "Un pneu, une\u00a0pièce\u00a0? Appelez",
+    call: "Besoin de pneus\u00a0? Appelez",
     logo: { src: "/marques/centrale-des-pneus.png", width: 440, height: 440 },
     nav: [
       { href: "/centrale-des-pneus/boutique", label: "Boutique" },
@@ -44,5 +44,23 @@ export const SERVICES = {
     "Calibrage des caméras",
     "Optique de phare",
   ],
-  CENTRALE: ["Montage de pneus", "Carrosserie", "Mécanique", "Recherche de pièce"],
+  CENTRALE: ["Montage de pneus", "Pose de roues complètes", "Recherche de pneu", "Mécanique", "Carrosserie"],
 } as const satisfies Record<Site, readonly string[]>;
+
+/** Durée réservée au planning, en minutes. Une prestation absente demande d'abord un devis : pas d'heure en ligne. */
+export const SERVICE_MINUTES: Record<Site, Record<string, number>> = {
+  PROLUXE: {
+    "Remplacement de pare-brise": 90,
+    "Réparation d'impact": 30,
+    "Vitre latérale": 60,
+    "Lunette arrière": 90,
+    "Calibrage des caméras": 60,
+    "Optique de phare": 60,
+  },
+  CENTRALE: { "Montage de pneus": 60, "Pose de roues complètes": 30, "Mécanique": 120 },
+};
+
+export const TERMS_PATH = "/centrale-des-pneus/conditions-de-vente";
+export const WITHDRAW_PATH = "/centrale-des-pneus/retractation";
+export const orderPath = (token: string) => `/centrale-des-pneus/commande/${token}`;
+export const trackingPath = (site: Site, token: string) => `${site === "PROLUXE" ? "" : "/centrale-des-pneus"}/suivi/${token}`;

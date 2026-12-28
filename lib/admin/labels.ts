@@ -1,4 +1,5 @@
 export const ORDER_STATUS = {
+  PAIEMENT: "Paiement en cours",
   NOUVELLE: "À préparer",
   PRETE: "Prête",
   RETIREE: "Retirée",

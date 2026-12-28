@@ -8,6 +8,8 @@ Deux sites et un back-office dans une seule application Next.js.
 | `/centrale-des-pneus` | La Centrale des Pneus : boutique, atelier, rendez-vous |
 | `/admin` | Calendrier, commandes, produits, factures, clients, fournisseurs, réglages |
 
+Mise en ligne, étape par étape : [docs/ouvrir-le-site.md](docs/ouvrir-le-site.md).
+
 ## Lancer en local
 
 Il faut Node 22, pnpm et une base PostgreSQL. Copier `.env.example` en `.env`, puis :

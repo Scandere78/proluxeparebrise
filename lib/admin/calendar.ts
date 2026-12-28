@@ -23,6 +23,14 @@ export function weekOf(value: string | undefined, now = new Date()) {
   };
 }
 
+/** Le jour demandé, ou aujourd'hui s'il est absent ou illisible, avec ses voisins. */
+export function dayNear(value: string | undefined, now = new Date()) {
+  const today = toParisInput(now).slice(0, 10);
+  const { days } = weekOf(value, now);
+  const date = value && days.includes(value) ? value : today;
+  return { date, isToday: date === today, previous: shift(date, -1), next: shift(date, 1) };
+}
+
 /** Minutes depuis minuit d'un horaire « 2026-12-26T10:00 ». */
 export const minutesOf = (at: string) => Number(at.slice(11, 13)) * 60 + Number(at.slice(14, 16));
 
@@ -69,3 +77,10 @@ export function shiftSlot(at: string, days: number, minutes: number) {
 
 export const slotTime = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+
+/** « 45 min », « 1 h 30 ». */
+export const spell = (minutes: number) => {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours ? `${hours} h${rest ? ` ${String(rest).padStart(2, "0")}` : ""}` : `${rest} min`;
+};

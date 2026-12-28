@@ -13,7 +13,8 @@ const readSettings = unstable_cache(
     if (!row) return DEFAULT_SETTINGS[site];
     return { ...row, hours: hoursSchema.parse(row.hours) };
   },
-  ["reglages"],
+  // À changer avec les champs : une ancienne copie en cache n'aurait pas les nouveaux.
+  ["reglages-2"],
   { tags: [SETTINGS_TAG], revalidate: 3600 },
 );
 

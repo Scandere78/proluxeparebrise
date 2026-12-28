@@ -13,7 +13,8 @@ export default async function PrivacyPage() {
         <h2 className="title title-md">Ce que le garage garde</h2>
         <p>
           Pour un rendez-vous ou une réservation : votre nom, votre téléphone, et si vous les donnez, votre e-mail, votre
-          adresse, votre plaque, votre assurance et votre message.
+          adresse, votre plaque, votre assurance, votre message et les photos de votre voiture. Ces photos ne sont visibles que
+          par l&apos;atelier et par vous, sur votre page de suivi.
         </p>
         <p>
           Elles servent à vous rappeler, à préparer votre venue et à établir votre facture. Elles ne sont ni vendues ni
@@ -21,9 +22,17 @@ export default async function PrivacyPage() {
         </p>
       </section>
       <section className="space-y-3">
+        <h2 className="title title-md">Qui les reçoit</h2>
+        <p>
+          Le garage que vous avez choisi, et ses prestataires techniques : Vercel pour le site, sa boîte mail pour les
+          messages, et Stripe si vous payez par carte. Votre numéro de carte va directement chez Stripe, le garage ne le voit
+          jamais.
+        </p>
+      </section>
+      <section className="space-y-3">
         <h2 className="title title-md">Combien de temps</h2>
         <p>
-          Vos demandes sont gardées trois ans au plus après le dernier contact. Les factures le sont dix ans, comme la loi
+          Vos demandes sont gardées trois ans au plus après le dernier contact, les photos un an. Les factures le sont dix ans, comme la loi
           l&apos;impose.
         </p>
       </section>

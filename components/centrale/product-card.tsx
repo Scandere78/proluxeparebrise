@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProductImage } from "@/components/centrale/product-image";
+import { TyreLabel } from "@/components/centrale/tyre-label";
 import type { ProductCard as Product } from "@/lib/catalog";
 import { formatEuros, SEASON_LABEL, tyreSize } from "@/lib/format";
 import { SHOP_PATH } from "@/lib/sites";
@@ -27,6 +28,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
         {[product.brand, product.name].filter(Boolean).join(" ")}
       </h3>
       {details.length > 0 && <p className="text-sm text-dim">{details.join(", ")}</p>}
+      <TyreLabel label={{ ...product, eprelId: "" }} className="my-1.5" />
       <p className={`text-sm ${product.stock ? "text-dim" : "font-bold text-action"}`}>
         {product.stock === 0 ? "Sur commande" : product.stock <= 4 ? `Plus que ${product.stock} en stock` : "En stock"}
       </p>

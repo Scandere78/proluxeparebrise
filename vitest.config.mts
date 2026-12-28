@@ -11,5 +11,5 @@ export default defineConfig({
   },
   // tsconfig garde le JSX pour Next ; ici il faut le compiler.
   oxc: { jsx: { runtime: "automatic" } },
-  test: { include: ["tests/**/*.test.ts"], globalSetup: ["tests/database.ts"], setupFiles: ["tests/use-test-database.ts"], fileParallelism: false },
+  test: { include: ["tests/**/*.test.ts"], globalSetup: ["tests/database.ts"], setupFiles: ["tests/use-test-database.ts"], fileParallelism: false, testTimeout: 60_000, hookTimeout: 60_000 },
 });

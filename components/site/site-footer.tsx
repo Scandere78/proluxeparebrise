@@ -3,7 +3,7 @@ import { CallButton } from "@/components/site/call-button";
 import { HoursList } from "@/components/site/hours-list";
 import { telHref } from "@/lib/format";
 import type { Site } from "@/lib/generated/prisma/enums";
-import { SITES } from "@/lib/sites";
+import { SITES, TERMS_PATH, WITHDRAW_PATH } from "@/lib/sites";
 import type { SettingsData } from "@/lib/validation";
 
 export function mapsHref(site: Site, settings: SettingsData) {
@@ -64,6 +64,16 @@ export function SiteFooter({ site, settings }: { site: Site; settings: SettingsD
           <Link href="/confidentialite" className="hover:underline">
             Confidentialité
           </Link>
+          {site === "CENTRALE" && (
+            <>
+              <Link href={TERMS_PATH} className="hover:underline">
+                Conditions de vente
+              </Link>
+              <Link href={WITHDRAW_PATH} className="hover:underline">
+                Renoncer au contrat ici
+              </Link>
+            </>
+          )}
           <Link href="/connexion" prefetch={false} rel="nofollow" className="hover:underline sm:ml-auto">
             Espace garage
           </Link>

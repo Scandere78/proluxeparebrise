@@ -10,6 +10,8 @@ import { SITES } from "@/lib/sites";
 
 export class InvoiceError extends Error {}
 
+export const customerCode = (number: number) => `CL${String(number).padStart(5, "0")}`;
+
 const PREFIX = { PROLUXE: "P", CENTRALE: "C" } as const;
 
 type Draft = Omit<Prisma.InvoiceUncheckedCreateInput, "number" | "issuedAt" | "seller" | "lines"> & {
@@ -36,7 +38,8 @@ async function issue(tx: Prisma.TransactionClient, draft: Draft) {
 const RESEND_AFTER_MS = 60_000;
 const ALREADY = "Cette vente a déjà sa facture.";
 
-const COPIED = ["site", "buyerName", "buyerAddress", "buyerEmail", "buyerSiren", "vehicle", "plate"] as const;
+const COPIED = ["site", "buyerName", "buyerAddress", "buyerEmail", "buyerSiren", "vehicle", "plate", "vin",
+  "firstRegistration", "paymentMethod", "depositCents"] as const;
 
 /** Le même envoi reçu deux fois, après une coupure réseau, rend la facture déjà créée. */
 function sameInvoice(invoice: Invoice, input: Omit<InvoiceInput, "id">) {
@@ -55,14 +58,25 @@ export async function createInvoice(input: Omit<InvoiceInput, "id"> & { id?: str
   if (!seller) throw new InvoiceError(`L'identité de ${SITES[input.site].name} est incomplète. Complétez-la dans les réglages.`);
   const totals = invoiceTotals(input.lines, seller.vatExempt);
   if (totals.totalCents <= 0) throw new InvoiceError("Le total doit être supérieur à zéro.");
+  if (input.depositCents > totals.totalCents) throw new InvoiceError("L'acompte dépasse le total.");
 
   const { orderId, appointmentId, customerId, serviceDate, ...rest } = input;
+  // Un virement arrive plus tard ; les autres moyens se règlent au comptoir.
+  let paid = rest.paymentMethod && rest.paymentMethod !== "Virement" ? { paidAt: new Date(), paidBy: rest.paymentMethod as string } : null;
+  let { depositCents } = rest;
   return db.$transaction(async (tx) => {
     if (orderId) {
       // Même verrou que l'annulation : une commande ne peut pas être annulée pendant qu'on la facture.
       await tx.$queryRaw`SELECT 1 FROM "Order" WHERE "id" = ${orderId} FOR UPDATE`;
-      const order = await tx.order.findUnique({ where: { id: orderId }, select: { status: true } });
+      const order = await tx.order.findUnique({ where: { id: orderId }, select: { status: true, totalCents: true, paidAt: true, refundedAt: true, refundedCents: true, withdrawalDue: true } });
       if (order?.status === "ANNULEE") throw new InvoiceError("Cette commande est annulée.");
+      if (order?.status === "PAIEMENT") throw new InvoiceError("Le client est en train de payer cette commande.");
+      if (order?.refundedAt || order?.withdrawalDue) throw new InvoiceError("Cette commande est à rembourser, elle ne se facture plus.");
+      if (order?.paidAt) {
+        // Payé en ligne : c'est un acompte. Un montage ajouté sur la facture reste à encaisser.
+        depositCents = Math.min(order.totalCents - order.refundedCents, totals.totalCents);
+        if (depositCents === totals.totalCents) paid = { paidAt: order.paidAt, paidBy: "Carte bancaire, en ligne" };
+      }
     }
     if (appointmentId) {
       // Pareil pour une voiture : ni annulée ni rouverte pendant qu'on la facture.
@@ -77,16 +91,22 @@ export async function createInvoice(input: Omit<InvoiceInput, "id"> & { id?: str
     await tx.$queryRaw`SELECT 1 FROM "Issuer" WHERE "site"::text = ${input.site} FOR UPDATE`;
     const sent = input.id ? await tx.invoice.findUnique({ where: { id: input.id } }) : null;
     if (sent) {
-      if (sameInvoice(sent, input)) return sent;
+      if (sameInvoice(sent, { ...input, depositCents })) return sent;
       throw new InvoiceError(`La facture ${sent.number} est déjà créée. Retrouvez-la dans la liste des factures.`);
     }
     const source = orderId ? { orderId } : appointmentId ? { appointmentId } : null;
     if (source && (await tx.invoice.count({ where: { ...source, kind: "FACTURE", creditedById: null } }))) {
       throw new InvoiceError(ALREADY);
     }
+    const customer = customerId
+      ? await tx.customer.findUnique({ where: { id: customerId }, select: { number: true } })
+      : null;
     return issue(tx, {
       ...rest,
+      depositCents,
+      buyerCode: customer ? customerCode(customer.number) : "",
       ...totals,
+      ...paid,
       seller,
       serviceDate: new Date(serviceDate),
       orderId: orderId || null,
@@ -98,7 +118,11 @@ export async function createInvoice(input: Omit<InvoiceInput, "id"> & { id?: str
 
 /** Une vente payée au comptoir : tout est déjà connu, la facture part sans ressaisie. */
 export async function createInvoiceFromOrder(orderId: string) {
-  const order = await db.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, customer: true } });
+  const order = await db.order.findUniqueOrThrow({
+    where: { id: orderId },
+    include: { items: { include: { product: { select: { reference: true } } } }, customer: true },
+  });
+  if (order.refundedCents) throw new InvoiceError("Une partie est déjà remboursée. Faites la facture à la main, avec ce que le client garde.");
   return createInvoice({
     site: "CENTRALE",
     orderId,
@@ -111,8 +135,17 @@ export async function createInvoiceFromOrder(orderId: string) {
     buyerSiren: order.customer.siren,
     vehicle: "",
     plate: "",
+    vin: "",
+    firstRegistration: "",
+    paymentMethod: order.paidAt ? "Carte bancaire" : "",
+    depositCents: 0,
     serviceDate: toParisInput(new Date()).slice(0, 10),
-    lines: order.items.map((item) => ({ label: item.name, quantity: item.quantity, unitCents: item.unitCents })),
+    lines: order.items.map((item) => ({
+      code: item.product?.reference || undefined,
+      label: item.name,
+      quantity: item.quantity,
+      unitCents: item.unitCents,
+    })),
   });
 }
 
@@ -133,6 +166,9 @@ export async function creditInvoice(id: string) {
       buyerSiren: invoice.buyerSiren,
       vehicle: invoice.vehicle,
       plate: invoice.plate,
+      vin: invoice.vin,
+      firstRegistration: invoice.firstRegistration,
+      buyerCode: invoice.buyerCode,
       lines: [
         { label: `Annulation de la facture ${invoice.number}`, quantity: 1, unitCents: -invoice.totalCents },
       ],

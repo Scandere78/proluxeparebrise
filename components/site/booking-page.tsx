@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { BookingForm } from "@/components/site/booking-form";
 import { HoursList } from "@/components/site/hours-list";
 import { PageTop } from "@/components/site/page-top";
@@ -7,7 +7,7 @@ import { telHref } from "@/lib/format";
 import type { Site } from "@/lib/generated/prisma/enums";
 import { getSettings } from "@/lib/settings";
 
-export async function BookingPage({ site, title, intro }: { site: Site; title: string; intro: string }) {
+export async function BookingPage({ site, title, intro, children }: { site: Site; title: string; intro: string; children?: ReactNode }) {
   const settings = await getSettings(site);
   return (
     <>
@@ -37,6 +37,7 @@ export async function BookingPage({ site, title, intro }: { site: Site; title: s
             </a>
           </div>
           <HoursList hours={settings.hours} />
+          {children}
         </aside>
       </div>
     </>

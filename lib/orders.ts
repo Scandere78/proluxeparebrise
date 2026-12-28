@@ -3,7 +3,9 @@ import type { z } from "zod";
 import { db } from "@/lib/db";
 import { retryOnDuplicate } from "@/lib/duplicate";
 import { productLabel } from "@/lib/format";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import type { OrderStatus } from "@/lib/generated/prisma/enums";
+import { isPaid, TERMS_VERSION } from "@/lib/terms";
 import type { orderSchema } from "@/lib/validation";
 
 export class OrderError extends Error {}
@@ -13,7 +15,7 @@ export class OutOfStockError extends OrderError {}
  * Réserve le stock et crée la commande d'un bloc. La baisse de stock porte sa
  * propre condition : deux clients sur le dernier pneu, un seul l'obtient.
  */
-export async function placeOrder(input: z.infer<typeof orderSchema>) {
+export async function placeOrder(input: Omit<z.infer<typeof orderSchema>, "terms">) {
   const quantities = new Map<string, number>();
   for (const { id, quantity } of input.items) quantities.set(id, (quantities.get(id) ?? 0) + quantity);
   // Ordre stable : deux réservations croisées ne se bloquent pas l'une l'autre.
@@ -36,6 +38,8 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
     }
     return tx.order.create({
       data: {
+        // Payer en ligne conclut la vente : la commande attend d'abord la réponse de Stripe.
+        ...(input.payNow && { status: "PAIEMENT" as const, termsVersion: TERMS_VERSION }),
         withFitting: input.withFitting,
         message: input.message,
         contactName: input.name,
@@ -53,6 +57,13 @@ export async function placeOrder(input: z.infer<typeof orderSchema>) {
   }));
 }
 
+/** Remet en rayon les articles d'une commande. Un article supprimé depuis ne compte plus. */
+export async function restock(tx: Prisma.TransactionClient, items: { productId: string | null; quantity: number }[]) {
+  for (const { productId, quantity } of items) {
+    if (productId) await tx.product.updateMany({ where: { id: productId }, data: { stock: { increment: quantity } } });
+  }
+}
+
 /**
  * Annuler rend les articles au stock, revenir sur une annulation les reprend.
  * `seen` est le statut affiché à l'écran : s'il a changé depuis, on ne touche à rien.
@@ -66,18 +77,27 @@ export async function setOrderStatus(id: string, status: OrderStatus, seen?: str
     if (seen !== undefined && order.status !== seen) {
       throw new OrderError("Cette commande a changé entre-temps, rien n'a été modifié. Vérifiez son statut.");
     }
+    if (order.status === "PAIEMENT" || status === "PAIEMENT") {
+      throw new OrderError("Le client est en train de payer cette commande. Attendez une demi-heure.");
+    }
+    if (order.refundedAt) throw new OrderError("Cette commande est remboursée, elle ne se rouvre plus.");
+    if (order.withdrawalDue && (status === "PRETE" || status === "RETIREE")) throw new OrderError("Le client vient de renoncer à cette commande. Remboursez-la.");
     const cancels = status === "ANNULEE";
+    if (cancels && isPaid(order)) throw new OrderError("Cette commande est payée en ligne. Utilisez « Annuler et rembourser ».");
     if (cancels && (await tx.invoice.count({ where: { orderId: id, kind: "FACTURE", creditedById: null } }))) {
       throw new OrderError("Cette commande est facturée. Annulez d'abord sa facture par un avoir.");
     }
     if (cancels || order.status === "ANNULEE") {
-      for (const { productId, quantity, name } of order.items) {
-        if (!productId) continue;
-        const { count } = await tx.product.updateMany({
-          where: { id: productId, ...(cancels ? {} : { stock: { gte: quantity } }) },
-          data: { stock: { increment: cancels ? quantity : -quantity } },
-        });
-        if (count === 0) throw new OutOfStockError(`Plus assez de stock pour « ${name} ».`);
+      if (cancels) await restock(tx, order.items);
+      else {
+        for (const { productId, quantity, name } of order.items) {
+          if (!productId) continue;
+          const { count } = await tx.product.updateMany({
+            where: { id: productId, stock: { gte: quantity } },
+            data: { stock: { decrement: quantity } },
+          });
+          if (count === 0) throw new OutOfStockError(`Plus assez de stock pour « ${name} ».`);
+        }
       }
     }
     await tx.order.update({ where: { id }, data: { status, pickedUpAt: status === "RETIREE" ? new Date() : null } });

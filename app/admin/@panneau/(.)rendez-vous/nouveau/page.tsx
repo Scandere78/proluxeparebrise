@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/auth";
 export default async function NewAppointmentDrawer({ searchParams }: { searchParams: Promise<NewAppointmentParams> }) {
   await requireAdmin();
   return (
-    <Drawer label="Nouveau rendez-vous">
+    <Drawer label="Ajouter une voiture">
       <NewAppointment {...await searchParams} />
     </Drawer>
   );

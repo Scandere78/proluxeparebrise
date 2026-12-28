@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import type { Customer } from "@/lib/generated/prisma/client";
 import { toParisInput } from "@/lib/paris-time";
 import { SITES } from "@/lib/sites";
+import { customerCode } from "@/lib/invoices";
 import { issuerSchema } from "@/lib/invoice-schemas";
 import { siteSchema } from "@/lib/validation";
 
@@ -19,6 +20,7 @@ const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
 const buyer = (customer: Customer | null) => ({
   customerId: customer?.id ?? "",
+  customerCode: customer ? customerCode(customer.number) : "",
   buyerName: customer?.company || customer?.name || "",
   buyerAddress: customer?.address ?? "",
   buyerEmail: customer?.email ?? "",
@@ -27,11 +29,11 @@ const buyer = (customer: Customer | null) => ({
 
 /** Repart de ce qui est déjà connu : commande ou fiche client. */
 async function readDefaults(get: (name: string) => string): Promise<InvoiceDefaults> {
-  const blank = { id: randomUUID(), orderId: "", vehicle: "", plate: "", serviceDate: today(), lines: [] };
+  const blank = { id: randomUUID(), orderId: "", vehicle: "", plate: "", serviceDate: today(), lines: [], paidCents: 0, refundedCents: 0 };
   if (get("commande")) {
     const order = await db.order.findUnique({
       where: { id: get("commande") },
-      include: { customer: true, items: true },
+      include: { customer: true, items: { include: { product: { select: { reference: true } } } } },
     });
     if (order) {
       return {
@@ -40,8 +42,11 @@ async function readDefaults(get: (name: string) => string): Promise<InvoiceDefau
         buyerEmail: order.contactEmail || order.customer.email,
         site: "CENTRALE",
         orderId: order.id,
+        paidCents: order.paidAt ? order.totalCents - order.refundedCents : 0,
+        refundedCents: order.refundedCents,
         lines: [
-          ...order.items.map(({ name, quantity, unitCents }) => ({
+          ...order.items.map(({ name, quantity, unitCents, product }) => ({
+            code: product?.reference ?? "",
             label: name,
             quantity: String(quantity),
             price: euros(unitCents),

@@ -9,9 +9,9 @@ import { getSettings } from "@/lib/settings";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Montage de pneus, mécanique et carrosserie",
+  title: "Montage de pneus et prix",
   description:
-    "Montage et équilibrage de pneus, mécanique, carrosserie et recherche de pièces détachées neuves ou d'occasion à Épône.",
+    "Montage, équilibrage et pose de roues à Épône, avec les prix par taille de pneu.",
   alternates: { canonical: "/centrale-des-pneus/atelier" },
 };
 
@@ -20,23 +20,13 @@ export default async function WorkshopPage() {
 
   return (
     <>
-      <PageTop title="Pneus, mécanique et carrosserie au même endroit" />
-      <div className="relative h-72 sm:h-96 lg:h-[30rem]">
-        <Image
-          src="/photos/optique.webp"
-          alt="Polissage d\'un phare à l\'atelier"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-      </div>
-      <div className="wrap pb-16 lg:pb-20">
-        <ul className="mt-6 grid sm:grid-cols-2 sm:gap-x-16">
+      <PageTop title="Montés, équilibrés, gonflés" />
+      <div className="wrap grid items-center gap-10 py-14 lg:grid-cols-[1.2fr_1fr] lg:gap-20 lg:py-20">
+        <ul className="divide-y divide-line">
           {WORKSHOP.map(({ service, text, action }) => (
-            <li key={service} className="border-b border-line py-9">
+            <li key={service} className="py-8">
               <h2 className="title title-md">{service}</h2>
-              <p className="mt-2 max-w-prose text-dim">{text}</p>
+              <p className="mt-2 max-w-prose text-lg text-dim">{text}</p>
               <Link href={bookingFor(service)} className="link mt-3 inline-block py-1">
                 {action}
                 <span className="sr-only">, {service}</span>
@@ -44,6 +34,15 @@ export default async function WorkshopPage() {
             </li>
           ))}
         </ul>
+        <Image
+          src="/pieces/roue.webp"
+          alt="Pneu monté sur sa jante"
+          width={820}
+          height={820}
+          priority
+          sizes="(min-width: 1024px) 32rem, 80vw"
+          className="mx-auto h-auto w-4/5 max-lg:order-first lg:w-full"
+        />
       </div>
 
       {settings.rates && (

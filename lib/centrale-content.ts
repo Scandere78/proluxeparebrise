@@ -5,19 +5,14 @@ export const WORKSHOP = [
     action: "Demander un créneau",
   },
   {
-    service: "Mécanique",
-    text: "Freins, batterie, entretien : on regarde la voiture avec vous et on annonce le prix avant de commencer.",
+    service: "Pose de roues complètes",
+    text: "Vos roues hiver ou été sont déjà montées sur jantes : on les échange et on serre au bon couple.",
     action: "Demander un créneau",
   },
   {
-    service: "Carrosserie",
-    text: "Rayure, choc ou aile à reprendre : passez avec le véhicule, on chiffre sur place.",
-    action: "Demander un créneau",
-  },
-  {
-    service: "Recherche de pièce",
-    text: "Pièce neuve ou d'occasion introuvable en boutique ? Donnez-nous la plaque, on la cherche.",
-    action: "Demander une pièce",
+    service: "Recherche de pneu",
+    text: "Votre taille n'est pas en boutique ? Donnez-nous la plaque ou la taille, on vous rappelle avec un prix.",
+    action: "Demander un prix",
   },
 ] as const;
 

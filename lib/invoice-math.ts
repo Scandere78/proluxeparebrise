@@ -6,6 +6,7 @@ export const VAT_RATE = 20;
 export const invoiceLinesSchema = z
   .array(
     z.object({
+      code: z.string().max(40).optional(),
       label: z.string().min(1).max(200),
       quantity: z.number().positive().max(9999),
       /// Prix unitaire TTC ; négatif pour une remise.

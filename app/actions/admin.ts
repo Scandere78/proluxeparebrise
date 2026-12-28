@@ -1,20 +1,25 @@
 "use server";
 
 import { revalidateTag } from "next/cache";
-import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { goTo } from "@/lib/admin/go-to";
+import { ORDER_TO_REFUND } from "@/lib/admin/list";
 import { requireAdmin } from "@/lib/auth";
 import { CATALOG_TAG } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { isUniqueError } from "@/lib/duplicate";
 import { slugify } from "@/lib/format";
 import { AppointmentStatus, OrderStatus } from "@/lib/generated/prisma/enums";
+import { tellAppointment, tellOrder } from "@/lib/notify";
+import { dropTakenLoan } from "@/lib/loans";
 import { importProducts, previewProducts, type SeenStocks } from "@/lib/import-products";
 import { OrderError, setOrderStatus } from "@/lib/orders";
 import { createInvoiceFromOrder, InvoiceError, sendInvoice } from "@/lib/invoices";
-import { fromParisInput, toParisInput } from "@/lib/paris-time";
+import { fromParisInput, parisBounds, toParisInput } from "@/lib/paris-time";
 import { freeSlug } from "@/lib/product-slug";
 import { SETTINGS_TAG } from "@/lib/settings";
 import { moveStock, StaleStockError } from "@/lib/stock";
+import { canWithdraw } from "@/lib/terms";
 import {
   customerSchema,
   fieldErrors,
@@ -33,6 +38,8 @@ export type AdminResult = {
   errors?: FieldErrors;
   /// Réponses possibles quand l'atelier doit trancher : la valeur revient dans le champ « choice ».
   choices?: { value: string; label: string }[];
+  /// Page à ouvrir ensuite : voir lib/admin/go-to.ts.
+  goTo?: string;
 };
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
@@ -55,6 +62,8 @@ export async function updateOrder(form: FormData): Promise<AdminResult> {
   }
   revalidateTag(CATALOG_TAG);
   refresh();
+  if (status === "PRETE") return { ok: true, message: `Commande prête. ${(await tellOrder(id, "ready")).message}` };
+  if (status === "ANNULEE") return { ok: true, message: `Annulée. ${(await tellOrder(id, "cancelled")).message}` };
   if (form.get("invoice") !== "oui") return { ok: true, message: "Enregistré" };
 
   // La commande est retirée quoi qu'il arrive à la facture : on dit précisément ce qui reste à faire.
@@ -83,6 +92,7 @@ export async function updateAppointment(form: FormData): Promise<AdminResult> {
   const seenAt = new Date(field(form, "seenAt"));
   if (!seen || Number.isNaN(seenAt.getTime()) || (wanted && !status)) return failure("Statut inconnu.");
   if ((status ?? seen) === "CONFIRME" && !scheduledAt) return failure("Indiquez la date et l'heure pour confirmer.");
+  let dateChanged = false;
   const refusal = await db.$transaction(async (tx) => {
     // Verrou de ligne : une facture en train de naître est vue avant d'annuler ou de rouvrir.
     await tx.$queryRaw`SELECT 1 FROM "Appointment" WHERE "id" = ${id} FOR UPDATE`;
@@ -90,6 +100,10 @@ export async function updateAppointment(form: FormData): Promise<AdminResult> {
     if (leaves && (await tx.invoice.count({ where: { appointmentId: id, kind: "FACTURE", creditedById: null } }))) {
       return "Ce rendez-vous est facturé. Annulez d'abord sa facture par un avoir.";
     }
+    const before = await tx.appointment.findUnique({ where: { id }, select: { scheduledAt: true } });
+    dateChanged = scheduledAt?.getTime() !== before?.scheduledAt?.getTime();
+    // Reportée ou rouverte, la voiture n'est plus à l'atelier.
+    const postponed = scheduledAt !== null && scheduledAt > new Date() && scheduledAt.getTime() !== before?.scheduledAt?.getTime();
     const { count } = await tx.appointment.updateMany({
       // La date de modification couvre aussi une voiture déplacée dans l'agenda pendant la saisie.
       where: { id, status: seen, updatedAt: seenAt },
@@ -97,6 +111,7 @@ export async function updateAppointment(form: FormData): Promise<AdminResult> {
         status,
         scheduledAt,
         durationMin,
+        ...(leaves ? { startedAt: null, pickedUpAt: null } : postponed && { startedAt: null }),
         vehicle: field(form, "vehicle").trim().slice(0, 80),
         plate: normalizePlate(field(form, "plate")).slice(0, 12),
         adminNote: field(form, "adminNote").slice(0, 1000),
@@ -104,34 +119,49 @@ export async function updateAppointment(form: FormData): Promise<AdminResult> {
     });
     return count ? null : "Ce rendez-vous a changé entre-temps, rien n'a été modifié. Vérifiez sa date et son statut.";
   });
+  const loan = refusal || !dateChanged ? "" : await dropTakenLoan(id);
   refresh();
   if (refusal) return failure(refusal);
-  return { ok: true, message: "Enregistré" };
+  // Le client apprend une confirmation, une nouvelle date ou une annulation sans qu'on ait à y penser.
+  const confirmed = status === "CONFIRME" || (!status && seen === "CONFIRME" && dateChanged);
+  if (!confirmed && status !== "ANNULE") return { ok: true, message: `Enregistré.${loan}` };
+  const told = await tellAppointment(id, confirmed ? "date" : "cancelled");
+  refresh();
+  return { ok: true, message: `${confirmed ? "Confirmé" : "Annulé"}. ${told.message}${loan}` };
 }
 
-/** Un client au téléphone ou au comptoir : le rendez-vous se pose directement au calendrier. */
+/** Une voiture au téléphone ou au comptoir : elle se pose au planning, ou le travail commence tout de suite. */
 export async function createAppointment(form: FormData): Promise<AdminResult> {
   await requireAdmin();
-  const parsed = manualAppointmentSchema.safeParse(
-    Object.fromEntries(
-      ["site", "service", "name", "phone", "vehicle", "plate", "scheduledAt", "durationMin", "adminNote"].map(
+  const startedAt = field(form, "start") === "oui" ? new Date() : null;
+  const parsed = manualAppointmentSchema.safeParse({
+    ...Object.fromEntries(
+      ["site", "service", "name", "phone", "email", "vehicle", "plate", "scheduledAt", "durationMin", "adminNote"].map(
         (name) => [name, field(form, name)],
       ),
     ),
-  );
+    ...(startedAt && { scheduledAt: toParisInput(startedAt) }),
+  });
   if (!parsed.success) return failure("Vérifiez les champs signalés.", fieldErrors(parsed.error));
-  const { name, phone, scheduledAt, ...rest } = parsed.data;
-  await db.appointment.create({
+  const { name, phone, email, scheduledAt, ...rest } = parsed.data;
+  const { id } = await db.appointment.create({
     data: {
       ...rest,
       status: "CONFIRME",
       contactName: name,
+      contactEmail: email,
       scheduledAt,
-      customer: { connectOrCreate: { where: { phone }, create: { phone, name } } },
+      startedAt,
+      customer: { connectOrCreate: { where: { phone }, create: { phone, name, email } } },
     },
   });
+  // Une fiche déjà remplie ne change pas seule ; une fiche sans e-mail se complète.
+  if (email) await db.customer.updateMany({ where: { phone, email: "" }, data: { email } });
   refresh();
-  redirect(`/admin/calendrier?jour=${toParisInput(scheduledAt).slice(0, 10)}`);
+  if (!startedAt && email) after(() => tellAppointment(id, "date"));
+  const { dayStart, dayEnd } = parisBounds();
+  if (scheduledAt >= dayStart && scheduledAt < dayEnd) return goTo("/admin");
+  return goTo(`/admin/calendrier?jour=${toParisInput(scheduledAt).slice(0, 10)}`);
 }
 
 const STALE_STOCK = "Une réservation vient de changer ce stock. Rechargez la page.";
@@ -141,9 +171,14 @@ export async function saveProduct(form: FormData): Promise<AdminResult> {
   const id = field(form, "id");
   const values = Object.fromEntries(
     ["name", "brand", "reference", "description", "condition", "priceCents", "beforeCents", "stock",
-      "categoryId", "width", "height", "diameter", "loadSpeed", "season"].map((name) => [name, field(form, name)]),
+      "categoryId", "width", "height", "diameter", "loadSpeed", "season", "labelFuel", "labelWet", "labelNoise",
+      "labelNoiseDb", "eprelId"].map((name) => [name, field(form, name)]),
   );
-  const parsed = productSchema.safeParse({ ...values, published: field(form, "published") === "oui" });
+  const parsed = productSchema.safeParse({
+    ...values,
+    labelSnow: form.get("labelSnow") === "on",
+    published: field(form, "published") === "oui",
+  });
   if (!parsed.success) return failure("Vérifiez les champs signalés.", fieldErrors(parsed.error));
 
   let savedId = id;
@@ -175,7 +210,7 @@ export async function saveProduct(form: FormData): Promise<AdminResult> {
   }
   revalidateTag(CATALOG_TAG);
   refresh();
-  if (!id) redirect(`/admin/produits/${savedId}?nouveau=1`);
+  if (!id) return goTo(`/admin/produits/${savedId}?nouveau=1`);
   return { ok: true, message: "Enregistré" };
 }
 
@@ -184,7 +219,7 @@ export async function deleteProduct(id: string) {
   await db.product.delete({ where: { id } });
   revalidateTag(CATALOG_TAG);
   refresh();
-  redirect("/admin/produits");
+  return goTo("/admin/produits");
 }
 
 export async function setStock(id: string, seen: number, stock: number): Promise<AdminResult> {
@@ -281,7 +316,7 @@ export async function saveCustomer(form: FormData): Promise<AdminResult> {
     throw error;
   }
   refresh();
-  if (!id) redirect(`/admin/clients/${saved.id}`);
+  if (!id) return goTo(`/admin/clients/${saved.id}`);
   return { ok: true, message: "Enregistré" };
 }
 
@@ -291,13 +326,18 @@ export async function deleteCustomer(id: string) {
   const active = await db.$transaction(async (tx) => {
     // Verrou de ligne : une réservation qui arrive maintenant est comptée, ou attend que la fiche soit partie.
     await tx.$queryRaw`SELECT 1 FROM "Customer" WHERE "id" = ${id} FOR UPDATE`;
-    const count = await tx.order.count({ where: { customerId: id, status: { in: ["NOUVELLE", "PRETE"] } } });
-    if (count === 0) await tx.customer.delete({ where: { id } });
-    return count;
+    const orders = await tx.order.findMany({ where: { customerId: id } });
+    if (orders.some(({ status }) => ["PAIEMENT", "NOUVELLE", "PRETE"].includes(status))) return "Terminez ou annulez d'abord ses réservations en cours.";
+    // La preuve du paiement et des conditions acceptées part avec la fiche : on la garde tant qu'elle peut servir.
+    if (await tx.order.count({ where: { customerId: id, ...ORDER_TO_REFUND } })) return "Remboursez d'abord sa commande.";
+    if (orders.some((order) => canWithdraw(order))) return "Il peut encore renoncer à une commande payée en ligne. Attendez la fin des quatorze jours.";
+    if (await tx.appointment.count({ where: { customerId: id, status: { in: ["NOUVEAU", "CONFIRME"] } } })) return "Terminez ou annulez d'abord ses rendez-vous.";
+    await tx.customer.delete({ where: { id } });
+    return null;
   });
-  if (active > 0) return failure("Terminez ou annulez d'abord ses réservations en cours.");
+  if (active) return failure(active);
   refresh();
-  redirect("/admin/clients");
+  return goTo("/admin/clients");
 }
 
 export async function saveSettings(form: FormData): Promise<AdminResult> {
@@ -306,11 +346,15 @@ export async function saveSettings(form: FormData): Promise<AdminResult> {
   const parsed = settingsSchema.safeParse({
     ...Object.fromEntries(
       ["phone", "email", "addressLine", "city", "offerTitle", "offerText", "notice", "googleUrl", "googleRating",
-        "googleCount", "rates"].map((name) => [name, field(form, name)]),
+        "googleCount", "rates", "bays", "mediator", "mediatorUrl"].map((name) => [name, field(form, name)]),
     ),
-    hours: Array.from({ length: 7 }, (_, day) =>
-      form.get(`open-${day}`) === "on" ? { open: field(form, `from-${day}`), close: field(form, `to-${day}`) } : null,
-    ),
+    openHolidays: form.get("openHolidays") === "on",
+    closedDays: [...new Set(form.getAll("closedDay").map(String))].sort(),
+    hours: Array.from({ length: 7 }, (_, day) => {
+      if (form.get(`open-${day}`) !== "on") return null;
+      const pause = { from: field(form, `pause-from-${day}`), to: field(form, `pause-to-${day}`) };
+      return { open: field(form, `from-${day}`), close: field(form, `to-${day}`), ...((pause.from || pause.to) && { pause }) };
+    }),
   });
   if (!parsed.success) return failure("Vérifiez les champs signalés.", fieldErrors(parsed.error));
   await db.siteSettings.upsert({ where: { site }, update: parsed.data, create: { site, ...parsed.data } });

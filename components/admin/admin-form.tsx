@@ -47,6 +47,15 @@ export function AdminForm({ action, className, children }: Props) {
     if (event.currentTarget.querySelectorAll('button[type="submit"]').length > 1) event.preventDefault();
   }
 
+  /** Le champ repris n'est plus en faute : son message part dès la première lettre. */
+  function onInput(event: FormEvent<HTMLFormElement>) {
+    const { name } = event.target as HTMLInputElement;
+    if (!result?.errors?.[name]) return;
+    const errors = { ...result.errors };
+    delete errors[name];
+    setResult({ ...result, errors, message: Object.keys(errors).length ? result.message : "" });
+  }
+
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
@@ -65,7 +74,7 @@ export function AdminForm({ action, className, children }: Props) {
 
   return (
     <FormState.Provider value={{ pending, result }}>
-      <form ref={form} onSubmit={onSubmit} onKeyDown={onKeyDown} noValidate className={className}>
+      <form ref={form} onSubmit={onSubmit} onInput={onInput} onKeyDown={onKeyDown} noValidate className={className}>
         {children}
       </form>
     </FormState.Provider>

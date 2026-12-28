@@ -4,10 +4,16 @@ import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/centrale/add-to-cart";
 import { ProductCard } from "@/components/centrale/product-card";
 import { ProductGallery } from "@/components/centrale/product-gallery";
+import { TyreLabel } from "@/components/centrale/tyre-label";
+import { JsonLd } from "@/components/site/json-ld";
 import { filtersSchema, getProduct, searchProducts } from "@/lib/catalog";
 import { bookingFor } from "@/lib/centrale-content";
+import { fittingCents } from "@/lib/fitting";
 import { formatEuros, SEASON_LABEL, tyreSize } from "@/lib/format";
-import { SHOP_PATH } from "@/lib/sites";
+import { getSettings } from "@/lib/settings";
+import { SITE_URL } from "@/lib/site-url";
+import { SHOP_PATH, SITES } from "@/lib/sites";
+import { isPaymentReady } from "@/lib/stripe";
 
 export const revalidate = 3600;
 
@@ -35,6 +41,7 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   const shelf = await searchProducts(filtersSchema.parse({ rayon: product.category.slug }));
+  const mounting = fittingCents((await getSettings("CENTRALE")).rates, product.diameter);
   const similar = shelf.products.filter(({ id }) => id !== product.id).slice(0, 4);
 
   const specs = [
@@ -45,8 +52,29 @@ export default async function ProductPage({ params }: Props) {
     ["Référence", product.reference],
   ].filter((row): row is [string, string] => Boolean(row[1]));
 
+  const url = `${SITE_URL}${SHOP_PATH}/${product.slug}`;
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: [product.brand, product.name, tyreSize(product)].filter(Boolean).join(" "),
+    ...(product.brand && { brand: { "@type": "Brand", name: product.brand } }),
+    ...(product.reference && { sku: product.reference }),
+    ...(product.description && { description: product.description }),
+    ...(product.images.length > 0 && { image: product.images.map(({ id }) => `${SITE_URL}/media/${id}`) }),
+    offers: {
+      "@type": "Offer",
+      url,
+      price: (product.priceCents / 100).toFixed(2),
+      priceCurrency: "EUR",
+      availability: `https://schema.org/${product.stock ? "InStock" : "BackOrder"}`,
+      itemCondition: `https://schema.org/${product.condition === "NEUF" ? "NewCondition" : "UsedCondition"}`,
+      seller: { "@type": "TireShop", name: SITES.CENTRALE.name },
+    },
+  };
+
   return (
     <div className="wrap py-8 lg:py-12">
+      <JsonLd data={schema} />
       <Link href={`${SHOP_PATH}?rayon=${product.category.slug}`} className="link inline-block py-2">
         {product.category.name}
       </Link>
@@ -63,8 +91,14 @@ export default async function ProductPage({ params }: Props) {
               </s>
             )}
           </p>
+          <TyreLabel label={product} className="mt-3" />
+          {mounting && (
+            <p className="mt-3">
+              Monté, équilibré chez nous : <b>{formatEuros(product.priceCents + mounting)}</b> par pneu
+            </p>
+          )}
           <div className="mt-6">
-            <AddToCart id={product.id} stock={product.stock} pack={product.width ? 2 : 1} />
+            <AddToCart id={product.id} stock={product.stock} pack={product.width ? 2 : 1} canPay={isPaymentReady()} />
           </div>
           <dl className="mt-8 divide-y divide-line border-y border-line">
             {specs.map(([label, value]) => (
@@ -80,7 +114,7 @@ export default async function ProductPage({ params }: Props) {
           <div className="mt-8 rounded-tile bg-mist p-6">
             <p className="text-lg font-bold">Un doute sur la compatibilité&nbsp;?</p>
             <p className="mt-1 text-dim">Donnez-nous votre plaque, on vérifie avant que vous réserviez.</p>
-            <Link href={bookingFor("Recherche de pièce")} className="link mt-3 inline-block py-1">
+            <Link href={bookingFor("Recherche de pneu")} className="link mt-3 inline-block py-1">
               Faire vérifier
             </Link>
             {product.diameter && (

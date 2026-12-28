@@ -13,7 +13,7 @@ const NEW_APPOINTMENT = "/admin/rendez-vous/nouveau";
 const NEW_INVOICE = "/admin/factures/nouvelle";
 
 const COMMANDS: Item[] = [
-  { group: "Créer", title: "Nouveau rendez-vous", shortcut: "N", href: NEW_APPOINTMENT },
+  { group: "Créer", title: "Ajouter une voiture", shortcut: "N", href: NEW_APPOINTMENT },
   { group: "Créer", title: "Nouvelle facture", shortcut: "F", href: NEW_INVOICE },
   { group: "Créer", title: "Nouveau client", href: "/admin/clients/nouveau" },
   { group: "Créer", title: "Nouveau produit", href: "/admin/produits/nouveau" },
@@ -140,10 +140,11 @@ export function CommandPalette() {
 
   return (
     <>
-      <button type="button" onClick={open} aria-label="Rechercher" title="Rechercher" className="search-button">
-        <Search aria-hidden strokeWidth={1.8} className="size-[21px] shrink-0" />
-        <span className="nav-label flex-1 text-left">Rechercher</span>
-        <kbd className="key max-lg:hidden">Ctrl K</kbd>
+      <button type="button" onClick={open} aria-label="Rechercher" className="search-button">
+        <span className="rail-tile">
+          <Search aria-hidden strokeWidth={1.8} className="size-[22px]" />
+        </span>
+        <span className="nav-label">Rechercher</span>
       </button>
       <dialog
         ref={dialog}

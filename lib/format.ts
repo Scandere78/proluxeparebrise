@@ -29,7 +29,11 @@ const hour = (value: string) => value.replace(/^0/, "").replace(":", " h ").repl
 export function summarizeHours(hours: SettingsData["hours"]) {
   const groups: { from: number; to: number; label: string }[] = [];
   hours.forEach((slot, index) => {
-    const label = slot ? `${hour(slot.open)} à ${hour(slot.close)}` : "Fermé";
+    const label = !slot
+      ? "Fermé"
+      : slot.pause
+        ? `${hour(slot.open)} à ${hour(slot.pause.from)}, ${hour(slot.pause.to)} à ${hour(slot.close)}`
+        : `${hour(slot.open)} à ${hour(slot.close)}`;
     const last = groups.at(-1);
     if (last?.label === label) last.to = index;
     else groups.push({ from: index, to: index, label });

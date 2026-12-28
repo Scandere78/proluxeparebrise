@@ -13,10 +13,7 @@ import { vatNumberOf } from "../lib/siren";
 const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "";
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
 
-const CATEGORIES = [
-  ["Freinage", "freinage"], ["Phares", "phares"], ["Moteur", "moteur"], ["Pneus", "pneus"], ["Jantes", "jantes"],
-  ["Batteries", "batteries"], ["Pièces d'occasion", "pieces-d-occasion"], ["Outillage", "outillage"],
-];
+const CATEGORIES = [["Pneus", "pneus"], ["Jantes", "jantes"]];
 
 async function categories() {
   const ids: Record<string, string> = {};
@@ -44,20 +41,22 @@ async function demoProducts(ids: Record<string, string>) {
     tyre("Pneu quatre saisons", 225, 45, 17, "94W", "QUATRE_SAISONS", 9290, 2),
     tyre("Pneu été Citadin", 185, 65, 15, "88T", "ETE", 2500, 4, "OCCASION"),
     part("Jante alliage 17 pouces", "jantes", 11900, 4, "Entraxe 5 x 112, déport 45. Vendue à l'unité, sans cache-moyeu."),
-    part("Alternateur 150 A", "moteur", 18900, 2, "Tension 14 V, poulie débrayable. Échange standard possible contre votre ancien alternateur."),
-    part("Turbo 1.6 diesel", "moteur", 34900, 1, "Livré avec sa pochette de joints. Montage et réglage possibles à l'atelier.", "OCCASION"),
-    part("Bougies d'allumage, lot de 4", "moteur", 3690, 9, "Culot de 16, écartement réglé à 0,8 mm."),
-    part("Batterie 70 Ah 12 V", "batteries", 8900, 5, "Démarrage 640 A. Reprise de votre ancienne batterie."),
-    part("Plaquettes de frein avant", "freinage", 3450, 7, "Jeu de 4 plaquettes pour l'essieu avant, avec témoin d'usure."),
-    part("Phare avant gauche", "phares", 14900, 1, "Optique complète, réglage électrique. Pose et réglage du faisceau à l'atelier.", "OCCASION"),
-    part("Disque de frein ventilé avant", "freinage", 4290, 6, "Diamètre 280 mm, épaisseur 22 mm. Vendu à l'unité, à remplacer par paire."),
+    tyre("Pneu été Compact", 175, 65, 14, "82T", "ETE", 4990, 10),
+    tyre("Pneu hiver Grand Froid", 225, 45, 17, "94V", "HIVER", 9890, 4),
+    tyre("Pneu quatre saisons Familial", 215, 60, 17, "96H", "QUATRE_SAISONS", 9990, 8),
+    tyre("Pneu été Grand Tourisme", 235, 35, 19, "91Y", "ETE", 12490, 4),
+    tyre("Pneu utilitaire", 215, 65, 16, "109T", "QUATRE_SAISONS", 10990, 6),
   ];
   for (const [index, product] of products.entries()) {
     const reference = `DEMO-${String(index + 1).padStart(2, "0")}`;
+    // Valeurs d'essai, seulement pour voir l'étiquette européenne à l'écran.
+    const label = "width" in product && product.condition === "NEUF"
+      ? { labelFuel: "BCCD"[index % 4], labelWet: "ABBC"[index % 4], labelNoise: "AB"[index % 2], labelNoiseDb: 68 + (index % 5), labelSnow: product.season !== "ETE" }
+      : {};
     await db.product.upsert({
       where: { reference },
-      update: {},
-      create: { ...product, reference, slug: reference.toLowerCase(), published: true },
+      update: label,
+      create: { ...product, ...label, reference, slug: reference.toLowerCase(), published: true },
     });
   }
 }
@@ -152,7 +151,7 @@ async function demoActivity() {
       const work = WORKS[(turn * 3 + job * 7) % WORKS.length];
       const person = turn + job * 5;
       const start = at(day, ["10:00", "13:30", "16:00"][job]);
-      const appointment = await book(person, WORKS.indexOf(work), "TERMINE", start);
+      const appointment = await book(person, WORKS.indexOf(work), "TERMINE", start, { startedAt: start, pickedUpAt: day });
       const customer = customers[person % customers.length];
       const seller = sellers[work[0]];
       const key = `${work[0]}-${day.getUTCFullYear()}`;
@@ -176,6 +175,8 @@ async function demoActivity() {
           customerId: customer.id,
           appointmentId: appointment.id,
           sentAt: issuedAt,
+          // Les plus récentes de Proluxe attendent encore l'assurance.
+          ...((work[0] === "CENTRALE" || day < dayAt(-12)) && { paidAt: issuedAt, paidBy: "Carte bancaire" }),
         },
       });
     }
@@ -202,7 +203,8 @@ async function demoActivity() {
   const wish = new Date(`${workday(2).toISOString().slice(0, 10)}T00:00:00Z`);
   await book(12, 0, "NOUVEAU", null, { preferredDate: wish, message: "Fissure de vingt centimètres côté conducteur.", insurer: "Assureur fictif" });
   await book(13, 1, "NOUVEAU", null, { message: "Mes deux pneus avant sont usés à l'intérieur." });
-  await book(11, 2, "NOUVEAU", null, { preferredDate: wish });
+  await book(11, 2, "NOUVEAU", at(workday(3), "10:00"), { byWriting: true });
+  await db.loanCar.create({ data: { site: "PROLUXE", name: "Clio blanche de prêt", plate: "GF-204-PX" } });
 
   const order = async (person: number, references: [string, number][], more: object) => {
     const products = await db.product.findMany({ where: { reference: { in: references.map(([reference]) => reference) } } });
@@ -220,8 +222,8 @@ async function demoActivity() {
     });
   };
   await order(6, [["DEMO-02", 2]], { status: "RETIREE", createdAt: at(workday(-6), "11:20"), pickedUpAt: at(workday(-4), "17:10") });
-  await order(9, [["DEMO-11", 1]], { status: "PRETE", createdAt: at(workday(-2), "18:05") });
-  await order(3, [["DEMO-14", 2], ["DEMO-12", 1]], { createdAt: at(workday(-1), "12:40"), message: "Je passe samedi matin si c'est prêt." });
+  await order(9, [["DEMO-07", 4]], { status: "PRETE", createdAt: at(workday(-2), "18:05") });
+  await order(3, [["DEMO-09", 2], ["DEMO-03", 2]], { createdAt: at(workday(-1), "12:40"), message: "Je passe samedi matin si c'est prêt." });
 }
 
 const ids = await categories();

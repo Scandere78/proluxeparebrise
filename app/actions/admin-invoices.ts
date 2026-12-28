@@ -1,20 +1,23 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import type { AdminResult } from "@/app/actions/admin";
 import { refresh } from "@/lib/admin/refresh";
+import { goTo } from "@/lib/admin/go-to";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseQuantity, parseSignedEuros } from "@/lib/invoice-math";
-import { invoiceSchema, issuerSchema, type InvoiceInput } from "@/lib/invoice-schemas";
+import { invoiceSchema, issuerSchema, PAYMENT_METHODS, type InvoiceInput } from "@/lib/invoice-schemas";
 import { createInvoice, creditInvoice, InvoiceError, sendInvoice } from "@/lib/invoices";
 import { toParisInput } from "@/lib/paris-time";
-import { fieldErrors, siteSchema } from "@/lib/validation";
+import { TERMS_PATH } from "@/lib/sites";
+import { fieldErrors, parseEuros, siteSchema } from "@/lib/validation";
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
 
 /** Lit les lignes tapées. Une phrase au lieu des lignes : ce qu'il manque. */
 function readLines(form: FormData): InvoiceInput["lines"] | string {
+  const codes = form.getAll("code").map(String);
   const labels = form.getAll("label").map(String);
   const quantities = form.getAll("quantity").map(String);
   const prices = form.getAll("price").map(String);
@@ -27,7 +30,7 @@ function readLines(form: FormData): InvoiceInput["lines"] | string {
       const missing = !label.trim() ? "la désignation" : quantity === null ? "la quantité" : "le prix";
       return `Ligne ${index + 1} : vérifiez ${missing}.`;
     }
-    lines.push({ label: label.trim(), quantity, unitCents });
+    lines.push({ code: codes[index]?.trim().slice(0, 40) || undefined, label: label.trim(), quantity, unitCents });
   }
   return lines.length ? lines : "Ajoutez au moins une ligne.";
 }
@@ -58,6 +61,10 @@ export async function billAppointment(form: FormData): Promise<AdminResult> {
     buyerSiren: customer.siren,
     vehicle: appointment.vehicle,
     plate: appointment.plate,
+    vin: "",
+    firstRegistration: "",
+    paymentMethod: "",
+    depositCents: 0,
     // Un travail fini en avance porte la date du jour, jamais une date après la facture.
     serviceDate: [toParisInput(appointment.scheduledAt ?? new Date()), toParisInput(new Date())].sort()[0].slice(0, 10),
     lines,
@@ -88,8 +95,9 @@ export async function submitInvoice(form: FormData): Promise<AdminResult> {
   const parsed = invoiceSchema.safeParse({
     ...Object.fromEntries(
       ["id", "site", "customerId", "orderId", "appointmentId", "buyerName", "buyerAddress", "buyerEmail", "buyerSiren",
-        "vehicle", "plate", "serviceDate"].map((name) => [name, field(form, name)]),
+        "vehicle", "plate", "vin", "firstRegistration", "paymentMethod", "serviceDate"].map((name) => [name, field(form, name)]),
     ),
+    depositCents: field(form, "depositCents").trim() ? parseEuros(field(form, "depositCents")) : 0,
     lines,
   });
   if (!parsed.success) {
@@ -114,7 +122,7 @@ export async function submitInvoice(form: FormData): Promise<AdminResult> {
   let failed = false;
   if (field(form, "send") === "oui" && !invoice.sentAt) failed = !(await sendInvoice(invoice.id)).ok;
   refresh();
-  redirect(`/admin/factures/${invoice.id}${failed ? "?envoi=echec" : ""}`);
+  return goTo(`/admin/factures/${invoice.id}${failed ? "?envoi=echec" : ""}`);
 }
 
 export async function resendInvoice(id: string): Promise<AdminResult> {
@@ -132,6 +140,20 @@ export async function handInvoice(id: string): Promise<AdminResult> {
   return { ok: true, message: "Notée remise en main propre" };
 }
 
+/** L'argent est arrivé, ou c'était une erreur de clic. */
+export async function settleInvoice(id: string, paidBy: string | null): Promise<AdminResult> {
+  await requireAdmin();
+  const method = PAYMENT_METHODS.find((value) => value === paidBy);
+  if (paidBy && !method) return { ok: false, message: "Moyen de paiement inconnu." };
+  const { count } = await db.invoice.updateMany({
+    where: { id, kind: "FACTURE", creditedById: null, paidAt: method ? null : { not: null } },
+    data: { paidAt: method ? new Date() : null, paidBy: method ?? "" },
+  });
+  refresh();
+  if (!count) return { ok: false, message: "Cette facture a changé entre-temps, rien n'est modifié." };
+  return { ok: true, message: method ? "Facture encaissée" : "Facture de nouveau à encaisser" };
+}
+
 export async function cancelInvoice(id: string): Promise<AdminResult> {
   await requireAdmin();
   let credit;
@@ -142,7 +164,7 @@ export async function cancelInvoice(id: string): Promise<AdminResult> {
     throw error;
   }
   refresh();
-  redirect(`/admin/factures/${credit.id}`);
+  return goTo(`/admin/factures/${credit.id}`);
 }
 
 export async function saveIssuer(form: FormData): Promise<AdminResult> {
@@ -150,7 +172,8 @@ export async function saveIssuer(form: FormData): Promise<AdminResult> {
   const site = siteSchema.parse(field(form, "site"));
   const parsed = issuerSchema.safeParse({
     ...Object.fromEntries(
-      ["legalName", "legalForm", "capital", "siren", "rcs", "vatNumber", "headOffice", "insurance", "paymentTerms"].map(
+      ["legalName", "legalForm", "capital", "siren", "rcs", "vatNumber", "headOffice", "insurance", "paymentTerms",
+        "siret", "ape", "phone", "email", "invoiceNote"].map(
         (name) => [name, field(form, name)],
       ),
     ),
@@ -161,5 +184,7 @@ export async function saveIssuer(form: FormData): Promise<AdminResult> {
   }
   await db.issuer.upsert({ where: { site }, update: parsed.data, create: { site, ...parsed.data } });
   refresh();
+  revalidatePath("/mentions-legales");
+  revalidatePath(TERMS_PATH);
   return { ok: true, message: "Les prochaines factures porteront ces informations" };
 }

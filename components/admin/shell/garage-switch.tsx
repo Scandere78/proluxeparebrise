@@ -1,11 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import { chooseGarage } from "@/app/actions/admin-shop";
 import { attempt } from "@/components/admin/attempt";
 import { useAnnounce } from "@/components/admin/notice";
-import { LogoPair } from "@/components/site/logo-pair";
+import { SITE_LABEL } from "@/lib/admin/labels";
 import { adminLinks, isShopLink } from "@/lib/admin/nav";
 import type { Site } from "@/lib/generated/prisma/enums";
 import { SITES } from "@/lib/sites";
@@ -13,7 +14,7 @@ import { SITES } from "@/lib/sites";
 const SHOP_LINKS = adminLinks(null).filter(isShopLink);
 
 /** Un logo filtre tout le back-office sur son garage. Le toucher de nouveau remet les deux. */
-export function GarageSwitch({ garage, className }: { garage: Site | null; className: string }) {
+export function GarageSwitch({ garage }: { garage: Site | null }) {
   const [shown, show] = useOptimistic(garage);
   const [, startTransition] = useTransition();
   const announce = useAnnounce();
@@ -32,20 +33,23 @@ export function GarageSwitch({ garage, className }: { garage: Site | null; class
   }
 
   return (
-    <LogoPair current={shown} label="Garage affiché" className={className}>
-      {(site, slot) => (
+    <div role="group" aria-label="Garage affiché" data-garage={shown ?? "BOTH"} className="rail-garages">
+      {(["PROLUXE", "CENTRALE"] as const).map((site) => (
         <button
           key={site}
           type="button"
           aria-pressed={shown === site}
+          data-off={shown !== null && shown !== site ? "" : undefined}
           title={shown === site ? "Afficher les deux garages" : `N'afficher que ${SITES[site].name}`}
           aria-label={`N'afficher que ${SITES[site].name}`}
           onClick={() => choose(site)}
-          className={slot.className}
         >
-          {slot.image}
+          <span className="rail-tile">
+            <Image {...SITES[site].logo} alt="" priority sizes="60px" className="size-full object-contain" />
+          </span>
+          <span className="nav-label">{SITE_LABEL[site]}</span>
         </button>
-      )}
-    </LogoPair>
+      ))}
+    </div>
   );
 }

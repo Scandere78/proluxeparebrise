@@ -1,3 +1,26 @@
+import type { SettingsData } from "@/lib/validation";
+
+/** Le cadeau du flyer, au choix du client. */
+export const GIFTS = [
+  { big: "200 €", small: "en chèque" },
+  { big: "4 pneus", small: "neufs" },
+  { big: "Révision", small: "offerte" },
+] as const;
+
+const mapOf = (address: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Proluxe Pare-Brise, ${address}`)}`;
+
+/** Épône suit les réglages du back-office ; Rouen et les mobiles viennent du flyer. */
+export const workshops = ({ addressLine, city, phone }: SettingsData) => [
+  { city: "Épône", address: [addressLine, city], phones: [phone, "06 26 61 72 01"], map: mapOf(`${addressLine}, ${city}`) },
+  {
+    city: "Rouen",
+    address: ["33 rue Charles Muller", "76000 Rouen"],
+    phones: ["02 79 91 74 93", "06 12 77 35 72"],
+    map: mapOf("33 rue Charles Muller, 76000 Rouen"),
+  },
+];
+
 export const GLASS_SERVICES = [
   {
     id: "remplacement",
@@ -58,7 +81,7 @@ export const GLASS_SERVICES = [
 export const FAQ = [
   {
     q: "Mon assurance m'oriente vers un garage agréé. Suis-je obligé d'y aller\u00a0?",
-    a: "Non. Depuis la loi du 17 mars 2014, vous choisissez librement votre réparateur (article L.211-5-1 du Code des assurances). Déclarez le bris de glace, puis appelez-nous.",
+    a: "Non. Depuis la loi n° 2014-344 du 17 mars 2014, vous choisissez librement votre réparateur (article L.211-5-1 du Code des assurances). Déclarez le bris de glace, puis appelez-nous.",
   },
   {
     q: "Un bris de glace est-il un sinistre\u00a0?",
@@ -70,10 +93,18 @@ export const FAQ = [
   },
   {
     q: "Comment ma franchise est-elle offerte\u00a0?",
-    a: "Vous faites remplacer votre pare-brise à l'atelier d'Épône et nous prenons la franchise à notre charge.",
+    a: "Vous faites remplacer votre pare-brise dans l'un de nos ateliers et nous prenons la franchise à notre charge.",
+  },
+  {
+    q: "Quel cadeau avec mon pare-brise\u00a0?",
+    a: "Pour tout remplacement de pare-brise, vous choisissez : un chèque de 200 €, quatre pneus neufs ou une révision. Vous repartez avec le jour même. Les conditions vous sont données à l'atelier.",
+  },
+  {
+    q: "Le pare-brise est-il garanti\u00a0?",
+    a: "L'étanchéité est garantie à vie. Nos pare-brise répondent à la norme européenne 43R, gravée sur le verre.",
   },
   {
     q: "Prêtez-vous un véhicule\u00a0?",
-    a: "Oui, gratuitement pendant l'intervention. Demandez-le en prenant rendez-vous, pour qu'on vous le garde.",
+    a: "Oui, gratuitement, pour toutes nos prestations. Demandez-le en prenant rendez-vous, pour qu'on vous le garde.",
   },
 ] as const;

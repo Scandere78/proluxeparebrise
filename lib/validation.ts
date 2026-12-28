@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fromParisInput, toParisInput } from "@/lib/paris-time";
+import { fromParisInput } from "@/lib/paris-time";
 import { isSiren } from "@/lib/siren";
 import { SERVICES } from "@/lib/sites";
 
@@ -28,8 +28,12 @@ const phone = z.string().transform((value, ctx) => {
 
 const optionalEmail = z.union([z.literal(""), z.email("Adresse e-mail incomplète").max(160)]);
 
+/** Le nom repart dans nos mails : une adresse web n'a rien à y faire. */
+const LINK = /:\/\/|www\.|[@/<>]|\.(com|fr|net|org|ru|io|xyz|info|biz|link|top|shop|me|co)\b/i;
+const personName = (missing: string) => text(80).min(2, missing).refine((value) => !LINK.test(value), "Seulement votre nom");
+
 const contactFields = {
-  name: text(80).min(2, "Indiquez votre nom"),
+  name: personName("Indiquez votre nom"),
   phone,
   email: optionalEmail,
   message: text(1000),
@@ -44,24 +48,36 @@ export const appointmentSchema = z
     service: z.string(),
     plate: text(12).transform(normalizePlate),
     insurer: text(60),
-    preferredDate: z.union([z.literal(""), z.iso.date("Date invalide")]),
+    /// « 2027-01-12T10:30 », ou vide pour être rappelé.
+    slot: z.union([z.literal(""), z.string().regex(/^20\d{2}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choisissez une heure")]),
+    loanWanted: z.boolean(),
+    byWriting: z.boolean(),
   })
   .refine((v) => (SERVICES[v.site] as readonly string[]).includes(v.service), {
     path: ["service"],
     message: "Choisissez une prestation",
   })
-  .refine((v) => !v.preferredDate || v.preferredDate >= toParisInput(new Date()).slice(0, 10), {
-    path: ["preferredDate"],
-    message: "Choisissez une date à venir",
-  });
+  .refine((v) => !v.byWriting || v.email !== "", { path: ["email"], message: "Il nous faut votre e-mail pour vous écrire" });
 
 export const orderSchema = z.object({
   ...contactFields,
   withFitting: z.boolean(),
+  payNow: z.boolean(),
+  terms: z.boolean(),
   items: z
     .array(z.object({ id: z.string().min(1).max(40), quantity: z.number().int().min(1).max(20) }))
     .min(1, "Votre sélection est vide")
     .max(30),
+})
+  // Un achat en ligne laisse une trace écrite : confirmation, conditions, droit de renoncer.
+  .refine((v) => !v.payNow || v.email !== "", { path: ["email"], message: "Il nous faut votre e-mail pour la confirmation" })
+  .refine((v) => !v.payNow || v.terms, { path: ["terms"], message: "Acceptez les conditions de vente pour payer" });
+
+export const withdrawalSchema = z.object({
+  name: personName("Indiquez votre nom et votre prénom"),
+  number: z.coerce.number("Numéro à chiffres, il est dans votre mail").int().min(1, "Numéro à chiffres, il est dans votre mail").max(2_147_483_647),
+  email: z.email("Adresse e-mail incomplète").max(160),
+  message: text(1000),
 });
 
 export const cartIdsSchema = z.array(z.string().min(1).max(40)).max(30);
@@ -71,8 +87,9 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure au format 09:3
 export const hoursSchema = z
   .array(
     z
-      .object({ open: time, close: time })
+      .object({ open: time, close: time, pause: z.object({ from: time, to: time }).optional() })
       .refine((v) => v.open < v.close, "La fermeture doit suivre l'ouverture")
+      .refine((v) => !v.pause || (v.open < v.pause.from && v.pause.from < v.pause.to && v.pause.to < v.close), "La pause doit tenir dans la journée")
       .nullable(),
   )
   .length(7);
@@ -92,6 +109,11 @@ export const settingsSchema = z.object({
   addressLine: text(120).min(3, "Indiquez l'adresse"),
   city: text(80).min(3, "Indiquez la ville"),
   hours: hoursSchema,
+  bays: z.coerce.number("Nombre entier").int("Nombre entier").min(1, "Au moins une").max(20),
+  closedDays: z.array(z.iso.date("Date illisible, exemple : 15/08/2027")).max(60),
+  openHolidays: z.boolean(),
+  mediator: text(300),
+  mediatorUrl: z.union([z.literal(""), z.url({ protocol: /^https$/, error: "Lien complet en https://" }).max(300)]),
   offerTitle: text(60),
   offerText: text(160),
   notice: text(140),
@@ -149,6 +171,12 @@ export const productSchema = z
     season: z
       .union([z.literal(""), z.enum(["ETE", "HIVER", "QUATRE_SAISONS"])])
       .transform((v) => v || null),
+    labelFuel: z.enum(["", "A", "B", "C", "D", "E"]),
+    labelWet: z.enum(["", "A", "B", "C", "D", "E"]),
+    labelNoise: z.enum(["", "A", "B", "C"]),
+    labelNoiseDb: optionalInt(50, 90),
+    labelSnow: z.boolean(),
+    eprelId: text(12).refine((v) => /^\d*$/.test(v), "Des chiffres seulement"),
   })
   .refine((v) => v.beforeCents === null || v.beforeCents > v.priceCents, {
     path: ["beforeCents"],
@@ -159,8 +187,9 @@ export const productSchema = z
 export const manualAppointmentSchema = z.object({
   site: siteSchema,
   service: text(80).min(2, "Indiquez le travail à faire"),
-  name: contactFields.name,
+  name: text(80).min(2, "Indiquez le nom du client"),
   phone,
+  email: optionalEmail,
   vehicle: text(80),
   plate: text(12).transform(normalizePlate),
   scheduledAt: z.string().transform((value, ctx) => {
@@ -199,3 +228,6 @@ export function fieldErrors(error: z.ZodError): FieldErrors {
   for (const issue of error.issues) result[issue.path.join(".")] ??= issue.message;
   return result;
 }
+
+/** Secret d'un lien de suivi. */
+export const tokenSchema = z.uuid();

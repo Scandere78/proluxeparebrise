@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cancelInvoice, handInvoice, resendInvoice } from "@/app/actions/admin-invoices";
 import { ActionButton } from "@/components/admin/action-button";
+import { Collect } from "@/components/admin/collect";
 import { ConfirmButton } from "@/components/admin/confirm-button";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -56,7 +57,7 @@ export default async function InvoicePage({ params, searchParams }: Props) {
         </p>
       )}
 
-      <div className="mt-8 grid items-start gap-10 xl:grid-cols-[30rem_minmax(0,1fr)] xl:gap-14">
+      <div className="mt-8 grid items-start gap-10 xl:grid-cols-[minmax(0,46rem)_minmax(16rem,1fr)] xl:gap-12">
         <InvoiceSheet
           site={invoice.site}
           isCredit={isCredit}
@@ -70,7 +71,12 @@ export default async function InvoicePage({ params, searchParams }: Props) {
             siren: invoice.buyerSiren,
             vehicle: invoice.vehicle,
             plate: invoice.plate,
+            code: invoice.buyerCode,
+            vin: invoice.vin,
+            firstRegistration: invoice.firstRegistration,
           }}
+          paymentMethod={invoice.paymentMethod}
+          depositCents={invoice.depositCents}
           lines={invoiceLinesSchema.parse(invoice.lines)}
         />
         <div className="max-xl:order-first">
@@ -88,6 +94,11 @@ export default async function InvoicePage({ params, searchParams }: Props) {
           )}
           </div>
 
+      {!isCredit && !invoice.creditedById && (
+        <div className="mt-8">
+          <Collect id={id} paidBy={invoice.paidBy} paidOn={invoice.paidAt && formatDateTime(invoice.paidAt)} />
+        </div>
+      )}
       <p role="status" className={`mt-8 ${envoi === "echec" && !invoice.sentAt ? "font-bold text-action" : "text-dim"}`}>
         {invoice.sentAt
           ? `Envoyé${isCredit ? "" : "e"} par mail le ${formatDateTime(invoice.sentAt)}.`

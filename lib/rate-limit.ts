@@ -14,14 +14,13 @@ export function networkOf(ip: string) {
   return full.slice(0, 4).join(":");
 }
 
+/** Ni adresse IP ni e-mail en clair dans la base (RGPD). */
+const hidden = (value: string) => createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "").update(value).digest("base64url").slice(0, 22);
+
 async function visitorKey() {
   const list = await headers();
   const ip = list.get("x-real-ip") ?? list.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-  // L'adresse n'est jamais stockée en clair (RGPD).
-  return createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "")
-    .update(networkOf(ip))
-    .digest("base64url")
-    .slice(0, 22);
+  return hidden(networkOf(ip));
 }
 
 /**
@@ -48,3 +47,7 @@ export async function consume(key: string, max: number, windowSeconds: number) {
 export async function allowVisitor(action: string, max: number, windowSeconds: number) {
   return consume(`${action}:${await visitorKey()}`, max, windowSeconds);
 }
+
+/** Limite par destinataire : changer d'adresse IP ne permet pas d'inonder la boîte de quelqu'un. */
+export const allowEmail = (action: string, email: string, max: number, windowSeconds: number) =>
+  consume(`${action}:${hidden(email.trim().toLowerCase())}`, max, windowSeconds);

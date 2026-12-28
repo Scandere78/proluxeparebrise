@@ -12,7 +12,7 @@ function mailbox(site: Site) {
 
 export const isMailReady = (site: Site) => mailbox(site) !== null;
 
-export async function sendMail(site: Site, message: Pick<SendMailOptions, "to" | "subject" | "text" | "attachments">) {
+export async function sendMail(site: Site, message: Pick<SendMailOptions, "to" | "subject" | "text" | "html" | "attachments">) {
   const auth = mailbox(site);
   if (!auth) throw new Error(`Boîte mail non reliée : ${site}`);
   const port = Number(process.env.SMTP_PORT ?? 465);

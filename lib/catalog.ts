@@ -22,6 +22,12 @@ const cardSelect = {
   diameter: true,
   loadSpeed: true,
   season: true,
+  labelFuel: true,
+  labelWet: true,
+  labelNoise: true,
+  labelNoiseDb: true,
+  labelSnow: true,
+  eprelId: true,
   category: { select: { name: true, slug: true } },
   images: { select: { id: true }, orderBy: { position: "asc" }, take: 1 },
 } satisfies Prisma.ProductSelect;

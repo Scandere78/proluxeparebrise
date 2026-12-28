@@ -14,3 +14,10 @@ export async function purgeOldCustomers() {
     },
   });
 }
+
+/** Un an après, les photos d'une voiture n'ont plus d'usage. */
+export async function purgeOldPhotos() {
+  const limit = new Date();
+  limit.setFullYear(limit.getFullYear() - 1);
+  await db.appointmentPhoto.deleteMany({ where: { createdAt: { lt: limit } } });
+}

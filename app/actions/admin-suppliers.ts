@@ -1,8 +1,8 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import type { AdminResult } from "@/app/actions/admin";
 import { refresh } from "@/lib/admin/refresh";
+import { goTo } from "@/lib/admin/go-to";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { createFromSupplier, readProductLink, SEPARATE, syncSupplier } from "@/lib/suppliers";
@@ -45,7 +45,7 @@ export async function connectSupplier(form: FormData): Promise<AdminResult> {
     throw error;
   }
   refresh();
-  redirect(`/admin/fournisseurs/${id}${missing && `?manque=${missing}`}`);
+  return goTo(`/admin/fournisseurs/${id}${missing && `?manque=${missing}`}`);
 }
 
 export async function refreshSupplier(form: FormData): Promise<AdminResult> {
@@ -69,7 +69,7 @@ export async function removeSupplier(id: string) {
   await requireAdmin();
   await db.supplier.delete({ where: { id } });
   refresh();
-  redirect("/admin/fournisseurs");
+  return goTo("/admin/fournisseurs");
 }
 
 export async function addSupplierItem(form: FormData): Promise<AdminResult> {
@@ -84,7 +84,7 @@ export async function addSupplierItem(form: FormData): Promise<AdminResult> {
   }
   await db.supplierItem.update({ where: { id: item.id }, data: { productId } });
   refresh();
-  redirect(`/admin/produits/${productId}?nouveau=fournisseur`);
+  return goTo(`/admin/produits/${productId}?nouveau=fournisseur`);
 }
 
 export async function addFromLink(form: FormData): Promise<AdminResult> {
@@ -99,5 +99,5 @@ export async function addFromLink(form: FormData): Promise<AdminResult> {
     throw error;
   }
   refresh();
-  redirect(`/admin/produits/${productId}?nouveau=fournisseur`);
+  return goTo(`/admin/produits/${productId}?nouveau=fournisseur`);
 }

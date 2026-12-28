@@ -30,11 +30,6 @@ export function AppointmentEdit({ appointment: a, billed }: { appointment: Appoi
           </SubmitButton>
         )}
         <SubmitButton className="btn btn-line">Enregistrer</SubmitButton>
-        {a.status === "CONFIRME" && (
-          <SubmitButton name="status" value="TERMINE" className="btn btn-line">
-            Terminer sans facture
-          </SubmitButton>
-        )}
         {!billed && (
           <SubmitButton name="status" value={open ? "ANNULE" : "NOUVEAU"} className="min-h-12 px-2 font-semibold underline">
             {open ? "Annuler le rendez-vous" : "Rouvrir"}

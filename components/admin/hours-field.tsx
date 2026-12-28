@@ -9,7 +9,9 @@ function DayError({ index }: { index: number }) {
   const day = useError(`hours.${index}`);
   const open = useError(`hours.${index}.open`);
   const close = useError(`hours.${index}.close`);
-  const error = day ?? open ?? close;
+  const from = useError(`hours.${index}.pause.from`);
+  const to = useError(`hours.${index}.pause.to`);
+  const error = day ?? open ?? close ?? from ?? to;
   return error ? <p className="basis-full text-sm font-bold text-action">{error}</p> : null;
 }
 
@@ -32,7 +34,7 @@ export function HoursField({ hours }: { hours: SettingsData["hours"] }) {
               {day}
             </label>
             {open[index] ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="time"
                   name={`from-${index}`}
@@ -46,6 +48,22 @@ export function HoursField({ hours }: { hours: SettingsData["hours"] }) {
                   name={`to-${index}`}
                   aria-label={`${day}, fermeture`}
                   defaultValue={hours[index]?.close ?? "19:00"}
+                  className="field w-auto"
+                />
+                <span className="ml-3 text-dim">pause de</span>
+                <input
+                  type="time"
+                  name={`pause-from-${index}`}
+                  aria-label={`${day}, début de la pause`}
+                  defaultValue={hours[index]?.pause?.from ?? ""}
+                  className="field w-auto"
+                />
+                à
+                <input
+                  type="time"
+                  name={`pause-to-${index}`}
+                  aria-label={`${day}, fin de la pause`}
+                  defaultValue={hours[index]?.pause?.to ?? ""}
                   className="field w-auto"
                 />
               </div>

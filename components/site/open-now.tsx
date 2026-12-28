@@ -33,6 +33,8 @@ export function OpenNow({ hours }: { hours: SettingsData["hours"] }) {
       ? "Fermé pour aujourd'hui"
       : time < slot.open
         ? `Ouvre aujourd'hui à ${spoken(slot.open)}`
-        : `Ouvert, jusqu'à ${spoken(slot.close)}`;
+        : slot.pause && time >= slot.pause.from && time < slot.pause.to
+          ? `En pause, rouvre à ${spoken(slot.pause.to)}`
+          : `Ouvert, jusqu'à ${spoken(slot.pause && time < slot.pause.from ? slot.pause.from : slot.close)}`;
   return <p className="title title-md">{text}</p>;
 }

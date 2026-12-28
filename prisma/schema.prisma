@@ -24,6 +24,8 @@ enum Condition {
 }
 
 enum OrderStatus {
+  /// Le client est sur la page de Stripe : son stock est tenu, rien n'est encore à préparer.
+  PAIEMENT
   NOUVELLE
   PRETE
   RETIREE
@@ -43,8 +45,16 @@ model SiteSettings {
   email        String
   addressLine  String
   city         String
-  /// Sept entrées, lundi en premier : { open: "10:00", close: "19:00" } ou null si fermé.
+  /// Sept entrées, lundi en premier : { open, close, pause?: { from, to } } ou null si fermé.
   hours        Json
+  /// Voitures que l'atelier peut prendre en même temps : c'est ce qui ouvre ou ferme un créneau en ligne.
+  bays         Int      @default(1)
+  /// Jours sans rendez-vous en ligne, « 2027-08-15 ».
+  closedDays   String[] @default([])
+  openHolidays Boolean  @default(false)
+  /// Médiateur de la consommation : nom et adresse, puis son site.
+  mediator     String   @default("")
+  mediatorUrl  String   @default("")
   offerTitle   String
   offerText    String
   notice       String   @default("")
@@ -83,6 +93,14 @@ model Product {
   diameter      Int?
   loadSpeed     String         @default("")
   season        Season?
+  /// Étiquette européenne du pneu (règlement 2020/740).
+  labelFuel     String         @default("")
+  labelWet      String         @default("")
+  labelNoiseDb  Int?
+  labelNoise    String         @default("")
+  labelSnow     Boolean        @default(false)
+  /// Numéro de la fiche dans la base européenne EPREL.
+  eprelId       String         @default("")
   categoryId    String
   category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images        ProductImage[]
@@ -110,6 +128,8 @@ model ProductImage {
 
 model Customer {
   id           String        @id @default(cuid())
+  /// Code client des factures : CL00012.
+  number       Int           @unique @default(autoincrement())
   name         String
   /// Normalisé au format +33…, c'est ce qui regroupe les demandes d'une même personne.
   phone        String        @unique
@@ -129,23 +149,45 @@ model Customer {
 }
 
 model Order {
-  id          String      @id @default(cuid())
-  number      Int         @unique @default(autoincrement())
-  status      OrderStatus @default(NOUVELLE)
-  withFitting Boolean     @default(false)
-  message     String      @default("")
-  adminNote   String      @default("")
+  id              String      @id @default(cuid())
+  number          Int         @unique @default(autoincrement())
+  /// Secret du lien de suivi envoyé au client.
+  token           String      @unique @default(uuid())
+  status          OrderStatus @default(NOUVELLE)
+  withFitting     Boolean     @default(false)
+  message         String      @default("")
+  adminNote       String      @default("")
   /// Nom et e-mail tapés pour cette commande, même s'ils diffèrent de la fiche client.
-  contactName  String     @default("")
-  contactEmail String     @default("")
-  totalCents  Int
-  pickedUpAt  DateTime?
-  customerId  String
-  customer    Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  items       OrderItem[]
-  invoices    Invoice[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  contactName     String      @default("")
+  contactEmail    String      @default("")
+  totalCents      Int
+  pickedUpAt      DateTime?
+  /// Paiement en ligne. Rien ici : la commande se règle à l'atelier.
+  stripeSessionId String?     @unique
+  stripePaymentId String?
+  paidAt          DateTime?
+  /// Somme déjà rendue, relue chez Stripe. `refundedAt` : tout est rendu.
+  refundedCents   Int         @default(0)
+  refundedAt      DateTime?
+  /// Un remboursement rejeté par la banque attend l'atelier.
+  refundFailedAt  DateTime?
+  /// Numéro du prochain essai : deux clics au même instant portent le même et ne rendent qu'une fois.
+  refundTry       Int         @default(0)
+  /// Mail de confirmation, avec ses conditions de vente, bien parti.
+  confirmedAt     DateTime?
+  /// Version des conditions de vente acceptées au moment de payer.
+  termsVersion    String      @default("")
+  /// Rétractation déclarée en ligne : la date de réception fait foi.
+  withdrawnAt     DateTime?
+  /// Rétractation reçue, pas encore suivie d'un remboursement.
+  withdrawalDue   Boolean     @default(false)
+  withdrawalText  String      @default("")
+  customerId      String
+  customer        Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  items           OrderItem[]
+  invoices        Invoice[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   @@index([status, createdAt])
   @@index([pickedUpAt])
@@ -168,29 +210,68 @@ model OrderItem {
 }
 
 model Appointment {
-  id            String            @id @default(cuid())
+  id            String             @id @default(cuid())
+  /// Secret du lien de suivi envoyé au client.
+  token         String             @unique @default(uuid())
   site          Site
-  status        AppointmentStatus @default(NOUVEAU)
+  status        AppointmentStatus  @default(NOUVEAU)
   service       String
-  plate         String            @default("")
-  vehicle       String            @default("")
-  insurer       String            @default("")
-  preferredDate DateTime?         @db.Date
-  message       String            @default("")
+  plate         String             @default("")
+  vehicle       String             @default("")
+  insurer       String             @default("")
+  preferredDate DateTime?          @db.Date
+  message       String             @default("")
   scheduledAt   DateTime?
-  durationMin   Int               @default(60)
+  durationMin   Int                @default(60)
+  /// Travail commencé, puis clés rendues au client.
+  startedAt     DateTime?
+  pickedUpAt    DateTime?
+  /// Horaire annoncé au client par mail : différent de scheduledAt, il n'est pas encore au courant.
+  toldFor       DateTime?
+  remindedFor   DateTime?
+  readyToldAt   DateTime?
+  reviewAskedAt DateTime?
+  /// Le client préfère un message à un appel.
+  byWriting     Boolean            @default(false)
+  loanWanted    Boolean            @default(false)
+  loanCarId     String?
+  loanCar       LoanCar?           @relation(fields: [loanCarId], references: [id], onDelete: SetNull)
+  photos        AppointmentPhoto[]
   invoices      Invoice[]
-  adminNote     String            @default("")
-  contactName   String            @default("")
-  contactEmail  String            @default("")
+  adminNote     String             @default("")
+  contactName   String             @default("")
+  contactEmail  String             @default("")
   customerId    String
-  customer      Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  customer      Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 
   @@index([status, createdAt])
   @@index([scheduledAt])
   @@index([customerId])
+  @@index([loanCarId])
+}
+
+/// Photos d'une voiture : le dégât envoyé par le client, ou l'état relevé à l'arrivée. Jamais publiques.
+model AppointmentPhoto {
+  id            String      @id @default(cuid())
+  appointmentId String
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  data          Bytes
+  byGarage      Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+
+  @@index([appointmentId, createdAt])
+}
+
+/// Voiture prêtée pendant les travaux.
+model LoanCar {
+  id           String        @id @default(cuid())
+  site         Site
+  name         String
+  plate        String        @default("")
+  appointments Appointment[]
+  createdAt    DateTime      @default(now())
 }
 
 /// Identité légale imprimée sur les factures. Chaque garage est une société à part.
@@ -206,6 +287,12 @@ model Issuer {
   vatExempt    Boolean @default(false)
   headOffice   String
   insurance    String  @default("")
+  siret        String  @default("")
+  ape          String  @default("")
+  phone        String  @default("")
+  email        String  @default("")
+  /// Texte libre sous les lignes : conditions de reprise, rappel au client.
+  invoiceNote  String  @default("")
   paymentTerms String  @default("Paiement comptant à la remise du véhicule ou des pièces")
 }
 
@@ -225,38 +312,49 @@ enum InvoiceKind {
 
 /// Une facture émise ne se modifie plus : tout y est recopié, et on la corrige par un avoir.
 model Invoice {
-  id            String       @id @default(cuid())
-  site          Site
-  kind          InvoiceKind  @default(FACTURE)
-  number        String       @unique
-  issuedAt      DateTime
-  serviceDate   DateTime     @db.Date
-  seller        Json
-  buyerName     String
-  buyerAddress  String       @default("")
-  buyerEmail    String       @default("")
-  buyerSiren    String       @default("")
-  vehicle       String       @default("")
-  plate         String       @default("")
-  lines         Json
-  netCents      Int
-  vatCents      Int
-  totalCents    Int
-  pdf           Bytes?
-  sentAt        DateTime?
+  id                String       @id @default(cuid())
+  site              Site
+  kind              InvoiceKind  @default(FACTURE)
+  number            String       @unique
+  issuedAt          DateTime
+  serviceDate       DateTime     @db.Date
+  seller            Json
+  buyerName         String
+  buyerAddress      String       @default("")
+  buyerEmail        String       @default("")
+  buyerSiren        String       @default("")
+  vehicle           String       @default("")
+  plate             String       @default("")
+  vin               String       @default("")
+  /// « 2005-11-30 », vide si inconnue.
+  firstRegistration String       @default("")
+  buyerCode         String       @default("")
+  paymentMethod     String       @default("")
+  lines             Json
+  netCents          Int
+  vatCents          Int
+  totalCents        Int
+  /// Déjà versé avant la facture, déduit du net à payer.
+  depositCents      Int          @default(0)
+  pdf               Bytes?
+  sentAt            DateTime?
   /// Remise imprimée au client, quand elle ne part pas par mail.
-  handedAt      DateTime?
-  creditedById  String?      @unique
-  creditedBy    Invoice?     @relation("credit", fields: [creditedById], references: [id])
-  credits       Invoice?     @relation("credit")
-  customerId    String?
-  customer      Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  orderId       String?
-  order         Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  appointmentId String?
-  appointment   Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  handedAt          DateTime?
+  /// Argent reçu, du client ou de son assurance. Ne change rien au document émis.
+  paidAt            DateTime?
+  paidBy            String       @default("")
+  creditedById      String?      @unique
+  creditedBy        Invoice?     @relation("credit", fields: [creditedById], references: [id])
+  credits           Invoice?     @relation("credit")
+  customerId        String?
+  customer          Customer?    @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  orderId           String?
+  order             Order?       @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  appointmentId     String?
+  appointment       Appointment? @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
 
   @@index([issuedAt])
+  @@index([paidAt])
   @@index([customerId])
   @@index([orderId])
   @@index([appointmentId])

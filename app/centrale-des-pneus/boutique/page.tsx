@@ -4,13 +4,14 @@ import { redirect } from "next/navigation";
 import { ProductCard } from "@/components/centrale/product-card";
 import { ShopFilters } from "@/components/centrale/shop-filters";
 import { filtersSchema, getCategories, getTyreSizes, PAGE_SIZE, searchProducts } from "@/lib/catalog";
+import { bookingFor } from "@/lib/centrale-content";
 import { SHOP_PATH } from "@/lib/sites";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export const metadata: Metadata = {
-  title: "Pneus et pièces détachées en stock",
-  description: "Pneus été, hiver et 4 saisons, jantes, freins, batteries et pièces d'occasion à retirer à Épône.",
+  title: "Pneus en stock à Épône",
+  description: "Pneus été, hiver et 4 saisons et jantes, à réserver en ligne et à faire monter à Épône.",
   alternates: { canonical: SHOP_PATH },
 };
 
@@ -60,13 +61,13 @@ export default async function ShopPage({ searchParams }: Props) {
           <div className="mt-4 max-w-xl pb-16">
             <p className="title title-md">On peut sûrement le commander</p>
             <p className="mt-2 text-dim">
-              Rien en stock pour cette recherche. Donnez-nous la référence ou votre plaque, on vous rappelle avec un prix.
+              Rien en stock pour cette recherche. Donnez-nous la taille ou votre plaque, on vous rappelle avec un prix.
             </p>
             <Link
-              href="/centrale-des-pneus/rendez-vous?prestation=Recherche%20de%20pi%C3%A8ce"
+              href={bookingFor("Recherche de pneu")}
               className="btn btn-action mt-5"
             >
-              Demander cette pièce
+              Demander un prix
             </Link>
           </div>
         )}

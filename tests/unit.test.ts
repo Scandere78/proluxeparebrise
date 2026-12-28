@@ -36,6 +36,7 @@ describe("saisies", () => {
     const product = {
       name: "Pneu", brand: "", reference: "", description: "", condition: "NEUF", priceCents: "50", beforeCents: "40",
       stock: "1", published: true, categoryId: "x", width: "", height: "", diameter: "", loadSpeed: "", season: "",
+      labelFuel: "", labelWet: "", labelNoise: "", labelNoiseDb: "", labelSnow: false, eprelId: "",
     };
     expect(productSchema.safeParse(product).success).toBe(false);
     expect(productSchema.safeParse({ ...product, beforeCents: "60" }).success).toBe(true);
@@ -75,14 +76,14 @@ describe("panier", () => {
 
 describe("heure de Paris", () => {
   afterEach(() => vi.useRealTimers());
-  it("refuse une date souhaitée déjà passée à Paris", () => {
-    vi.useFakeTimers({ now: new Date("2026-12-31T23:30:00Z") });
-    const wish = (preferredDate: string) =>
+  it("n'accepte qu'un créneau bien écrit, et pas d'adresse web à la place du nom", () => {
+    const asks = (more: object) =>
       appointmentSchema.safeParse({
-        site: "PROLUXE", name: "Zoé", phone: "0639981234", email: "", message: "", service: SERVICES.PROLUXE[0], plate: "", insurer: "", preferredDate,
+        site: "PROLUXE", name: "Zoé", phone: "0639981234", email: "", message: "", service: SERVICES.PROLUXE[0], plate: "", insurer: "",
+        slot: "", loanWanted: false, byWriting: false, ...more,
       }).success;
-    expect(wish("2026-12-31")).toBe(false);
-    expect(wish("2027-01-01")).toBe(true);
+    expect([asks({}), asks({ slot: "2027-01-12T10:30" }), asks({ name: "J.-P. d'Arc Martin" })]).toEqual([true, true, true]);
+    expect([asks({ slot: "demain" }), asks({ byWriting: true }), asks({ name: "Gagnez http://x.test" }), asks({ name: "Allez sur gain.com" })]).toEqual([false, false, false, false]);
   });
   it("fait l'aller-retour été comme hiver", () => {
     expect(fromParisInput("2026-07-14T09:30")!.toISOString()).toBe("2026-07-14T07:30:00.000Z");

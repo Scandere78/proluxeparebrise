@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Quantity } from "@/components/centrale/quantity";
+import { bookingFor } from "@/lib/centrale-content";
 import { addToCart, MAX_ARTICLES, useCart } from "@/lib/cart";
 import { CART_PATH } from "@/lib/sites";
 
-export function AddToCart({ id, stock, pack }: { id: string; stock: number; pack: number }) {
+export function AddToCart({ id, stock, pack, canPay }: { id: string; stock: number; pack: number; canPay: boolean }) {
   const [quantity, setQuantity] = useState(Math.min(pack, Math.max(stock, 1)));
   const cart = useCart();
   const inCart = cart.find((line) => line.id === id)?.quantity ?? 0;
@@ -18,7 +19,7 @@ export function AddToCart({ id, stock, pack }: { id: string; stock: number; pack
       <div>
         <p className="font-bold text-action">Plus en stock, mais on peut le commander</p>
         <Link
-          href="/centrale-des-pneus/rendez-vous?prestation=Recherche%20de%20pi%C3%A8ce"
+          href={bookingFor("Recherche de pneu")}
           className="btn btn-action mt-4"
         >
           Demander cet article
@@ -45,18 +46,18 @@ export function AddToCart({ id, stock, pack }: { id: string; stock: number; pack
           <>
             {inCart} dans votre sélection.{" "}
             <Link href={CART_PATH} className="link text-ink">
-              Réserver
+              Voir ma sélection
             </Link>
           </>
         ) : full ? (
           <>
             Votre sélection est pleine, {MAX_ARTICLES} articles différents au plus.{" "}
             <Link href={CART_PATH} className="link text-ink">
-              La réserver
+              La voir
             </Link>
           </>
         ) : (
-          `${stock} en stock. Rien à payer en ligne, vous réglez à l'atelier.`
+          `${stock} en stock. ${canPay ? "Payez par carte en ligne, ou à l'atelier." : "Vous réglez à l'atelier."}`
         )}
       </p>
     </div>
