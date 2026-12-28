@@ -25,10 +25,10 @@ export function Seasons() {
         <li key={key} className={look}>
           <Link
             href={`${SHOP_PATH}?rayon=pneus&saison=${key}`}
-            className="group flex h-full flex-col px-5 py-10 sm:px-8 lg:min-h-80 lg:px-12 lg:py-14"
+            className="group flex h-full flex-col px-5 py-7 sm:px-8 sm:py-10 lg:min-h-80 lg:px-12 lg:py-14"
           >
-            <h3 className="title text-[clamp(3rem,5.4vw,5rem)]">{name}</h3>
-            <p className="mb-7 mt-4 max-w-sm text-lg">{text}</p>
+            <h3 className="title text-[clamp(2.5rem,5.4vw,5rem)]">{name}</h3>
+            <p className="mb-4 mt-2 max-w-sm sm:mb-7 sm:mt-4 sm:text-lg">{text}</p>
             <span className="mt-auto font-bold underline decoration-2 underline-offset-4 group-hover:decoration-4">
               Voir les pneus
             </span>

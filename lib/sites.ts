@@ -8,6 +8,7 @@ export const SITES = {
     home: "/",
     booking: "/rendez-vous",
     call: "Un impact\u00a0? Réagissez vite",
+    neighbour: "Des pneus à changer\u00a0? On les monte à Mézières-sur-Seine.",
     logo: { src: "/marques/proluxe.png", width: 440, height: 434 },
     nav: [
       { href: "/vitrages", label: "Vitrages" },
@@ -22,6 +23,7 @@ export const SITES = {
     home: "/centrale-des-pneus",
     booking: "/centrale-des-pneus/rendez-vous",
     call: "Besoin de pneus\u00a0? Appelez",
+    neighbour: "Pare-brise à changer\u00a0? 4 pneus neufs offerts parmi les cadeaux, conditions à l'atelier.",
     logo: { src: "/marques/centrale-des-pneus.png", width: 440, height: 440 },
     nav: [
       { href: "/centrale-des-pneus/boutique", label: "Boutique" },

@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Gifts } from "@/components/proluxe/gifts";
-import { Workshops } from "@/components/proluxe/workshops";
 import { CallButton } from "@/components/site/call-button";
 import { GoogleRating } from "@/components/site/google-rating";
 import { FAQ, GLASS_SERVICES } from "@/lib/proluxe-content";
@@ -161,8 +160,6 @@ export default async function ProluxeHome() {
           </div>
         </div>
       </section>
-
-      <Workshops settings={settings} />
     </>
   );
 }

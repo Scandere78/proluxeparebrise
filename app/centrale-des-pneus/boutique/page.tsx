@@ -10,8 +10,8 @@ import { SHOP_PATH } from "@/lib/sites";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export const metadata: Metadata = {
-  title: "Pneus en stock à Épône",
-  description: "Pneus été, hiver et 4 saisons et jantes, à réserver en ligne et à faire monter à Épône.",
+  title: "Pneus en stock à Mézières-sur-Seine",
+  description: "Pneus été, hiver et 4 saisons et jantes, à réserver en ligne et à faire monter à Mézières-sur-Seine.",
   alternates: { canonical: SHOP_PATH },
 };
 

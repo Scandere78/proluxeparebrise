@@ -11,7 +11,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Montage de pneus et prix",
   description:
-    "Montage, équilibrage et pose de roues à Épône, avec les prix par taille de pneu.",
+    "Montage, équilibrage et pose de roues à Mézières-sur-Seine, avec les prix par taille de pneu.",
   alternates: { canonical: "/centrale-des-pneus/atelier" },
 };
 
@@ -35,7 +35,7 @@ export default async function WorkshopPage() {
           ))}
         </ul>
         <Image
-          src="/pieces/roue.webp"
+          src="/pieces/roue-nue.webp"
           alt="Pneu monté sur sa jante"
           width={820}
           height={820}

@@ -445,9 +445,6 @@ dialog::backdrop {
 .call-bar .btn {
   @apply whitespace-nowrap px-2;
 }
-.call-strip {
-  @apply bg-action text-white;
-}
 
 /* ---------- Accueil Proluxe ---------- */
 
@@ -514,25 +511,86 @@ dialog::backdrop {
   text-transform: uppercase;
 }
 
+/* La fin de page, taillée dans le même biais. Une seule, à la couleur du garage. */
+.site-end {
+  --cut: clamp(1.5rem, 5vw, 4.5rem);
+  @apply relative pb-8 text-lg text-white;
+  margin-top: calc(-1 * var(--cut));
+  padding-top: calc(var(--cut) + 2.5rem);
+  clip-path: polygon(0 var(--cut), 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(rgb(var(--brand)), rgb(var(--deep)) 85%);
+}
+.end-phone {
+  @apply mt-1 block w-max text-sun;
+  font-size: clamp(2.75rem, 1rem + 8vw, 7rem);
+  letter-spacing: -0.02em;
+}
+.end-phone:hover {
+  @apply text-white;
+}
+.end-grid {
+  @apply mt-8 grid grid-cols-2 gap-x-6 gap-y-7 text-base sm:text-lg lg:flex lg:gap-x-24;
+}
+.end-grid > :last-child:nth-child(3) {
+  @apply max-lg:col-span-2;
+}
+@media (max-width: 639px) {
+  [data-site="CENTRALE"] .end-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (min-width: 1400px) {
+  /* Une adresse tient à côté du numéro ; deux passent dessous. */
+  [data-site="CENTRALE"] .end-top {
+    @apply flex items-end justify-between gap-16;
+  }
+  [data-site="CENTRALE"] .end-grid {
+    @apply shrink-0 gap-x-14;
+  }
+}
+.end-neighbour {
+  @apply mt-10 font-bold lg:mt-14;
+}
+.end-links {
+  @apply mt-6 flex flex-wrap items-center gap-x-6 text-base text-white/85;
+}
+.end-links > * {
+  @apply py-2;
+}
+.end-links a:hover {
+  @apply underline;
+}
+.end-links span {
+  @apply w-full font-bold text-white lg:w-auto;
+}
+
+/* Sur téléphone, les pneus défilent sous le pouce au lieu de s'empiler. */
+.stock-tyres {
+  @apply no-scrollbar -mx-5 mt-8 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 lg:grid-cols-4;
+}
+.stock-tyres > * {
+  @apply w-[60vw] max-w-64 shrink-0 snap-start sm:w-auto sm:max-w-none;
+}
+
 /* L'offre du flyer, en jaune, écrite aussi gros que sur le papier. */
 .gifts {
-  @apply bg-sun py-14 text-ink lg:py-20;
+  @apply bg-sun py-11 text-ink lg:py-20;
 }
 .gifts ul {
-  @apply my-10 flex flex-col items-center justify-between gap-3 lg:my-14 lg:flex-row;
+  @apply my-7 flex flex-col items-center justify-between gap-1.5 lg:my-14 lg:flex-row;
 }
 .gifts li.title {
   @apply text-center text-action;
-  font-size: clamp(4rem, 7.4vw, 6.75rem);
+  font-size: clamp(3.25rem, 7.4vw, 6.75rem);
   line-height: 0.86;
   white-space: nowrap;
 }
 .gifts li span {
-  @apply mt-2 block text-ink;
+  @apply ml-2.5 text-ink lg:ml-0 lg:mt-2 lg:block;
   font-size: 0.42em;
 }
 .gift-or {
-  @apply text-2xl font-extrabold lg:text-3xl;
+  @apply text-lg font-extrabold leading-none lg:text-3xl;
 }
 
 .glass-card {
@@ -575,7 +633,7 @@ dialog::backdrop {
   color: #fff200;
 }
 .law-text {
-  @apply px-5 py-16 text-center text-lg sm:px-8 lg:py-28;
+  @apply px-5 pb-10 pt-12 text-center text-lg sm:px-8 lg:py-28;
 }
 .law-text p {
   @apply mx-auto mb-6 mt-5 max-w-md;
@@ -584,7 +642,7 @@ dialog::backdrop {
   text-decoration-color: #fff200;
 }
 .law-call {
-  @apply flex flex-col items-center justify-center bg-action px-5 py-14 text-center text-lg;
+  @apply flex flex-col items-center justify-center bg-action px-5 py-10 text-center text-lg lg:py-14;
 }
 .law-call .btn {
   @apply mt-6;
@@ -610,7 +668,7 @@ dialog::backdrop {
   line-height: 0.82;
 }
 .gains div {
-  @apply flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line py-5 first:border-t;
+  @apply flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line py-3.5 first:border-t lg:py-5;
 }
 .gains dt {
   @apply font-semibold text-dim;
@@ -647,76 +705,55 @@ dialog::backdrop {
   }
 }
 
-/* ---------- Accueils : la couleur du garage, un titre, la voiture qui se répare ---------- */
+/* ---------- Accueil de La Centrale : une roue géante qui arrive en roulant ---------- */
 
 .home-hero {
-  @apply relative overflow-hidden bg-hero text-center text-white;
+  --wheel: clamp(26.5rem, 54vw, 52rem);
+  @apply relative isolate overflow-hidden bg-hero text-center text-white;
   height: 100svh;
-  min-height: 41rem;
+  min-height: 44rem;
   padding-top: 8.25rem;
 }
 .home-hero h1 {
-  font-size: clamp(2.375rem, 6vw, 5.25rem);
+  font-size: clamp(2.375rem, 7.4vw, 7rem);
+  line-height: 0.92;
   white-space: nowrap;
 }
+.home-hero h1 em {
+  color: #fff200;
+}
 .home-hero h1 + p {
-  margin: 0.875rem 1.25rem 1.25rem;
+  margin: 1rem 1.25rem 1.5rem;
   font-size: 1.1875rem;
   text-wrap: balance;
 }
-[data-site="CENTRALE"] .home-hero {
-  background-image: linear-gradient(transparent 82%, #04547c 82%);
-}
-
-@keyframes car-in {
+@keyframes roll-in {
   from {
-    transform: translate(-50%, 46%) scale(0.86);
+    transform: translateX(-90vw) rotate(-260deg);
   }
 }
-
-.mini-car {
-  --car: min(78vw, calc((100svh - 28.75rem) * 1.95));
-  position: absolute;
-  left: 50%;
-  bottom: 6svh;
-  width: var(--car);
-  aspect-ratio: 1456/712;
-  transform: translateX(-50%);
-  animation: car-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+@keyframes roll-on {
+  to {
+    rotate: 140deg;
+  }
 }
-.mini-car::before {
-  content: "";
-  position: absolute;
-  inset: auto 2% -2%;
-  height: 11%;
-  border-radius: 50%;
-  background: rgb(0 8 60 / 0.55);
-  filter: blur(14px);
-}
-.piece {
-  position: absolute;
+.big-wheel {
+  display: block;
+  width: var(--wheel);
+  margin: 1.25rem 0 0 calc(50% - var(--wheel) / 2);
+  max-width: none;
   height: auto;
-  will-change: transform;
-  filter: drop-shadow(0 6px 5px rgb(0 8 40 / 0.45));
+  animation: roll-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
-.piece.worn {
-  opacity: 0;
-  filter: sepia(1) saturate(1.6) hue-rotate(-14deg) brightness(0.5);
-}
-.piece-wheel {
-  left: 45.2%;
-  top: 54.2%;
-  width: 15.4%;
-}
-.piece-lamp {
-  left: 36.8%;
-  top: 40.1%;
-  width: 9.2%;
-}
-.piece-disc {
-  left: 49%;
-  top: 62.6%;
-  width: 11.2%;
+/* Puis elle suit le défilement, là où le navigateur sait le faire sans script. */
+@supports (animation-timeline: scroll()) {
+  .big-wheel {
+    animation:
+      roll-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards,
+      roll-on linear both;
+    animation-timeline: auto, scroll();
+    animation-range: normal, 0 110svh;
+  }
 }
 
 .part-finder {
@@ -748,20 +785,13 @@ dialog::backdrop {
   @apply ml-2 min-h-[52px] rounded-[10px] bg-[#df1b12] px-7 text-lg font-semibold text-white transition-colors hover:bg-[#b8120a];
 }
 
-@media (orientation: portrait) {
-  .mini-car {
-    --car: min(112vw, calc((100svh - 25rem) / 0.95));
-    bottom: auto;
-    top: calc(100% - var(--car) * 0.93);
-  }
-}
 @media (max-width: 700px) {
   .home-hero {
-    min-height: 37.5rem;
-    padding-top: 7rem;
+    min-height: 40rem;
+    padding-top: 6.75rem;
   }
   .home-hero h1 {
-    font-size: min(10vw, 2.625rem);
+    font-size: min(11.6vw, 3.25rem);
   }
   .home-hero h1 + p {
     font-size: 1.0625rem;
@@ -781,9 +811,8 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mini-car {
+  .big-wheel {
     animation: none;
-    transition: none;
   }
 }
 

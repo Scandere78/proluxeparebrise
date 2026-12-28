@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SiteShell } from "@/components/site/site-shell";
 
 export const metadata: Metadata = {
-  title: { default: "La Centrale des Pneus à Épône (78)", template: "%s | La Centrale des Pneus" },
+  title: { default: "La Centrale des Pneus à Mézières-sur-Seine (78)", template: "%s | La Centrale des Pneus" },
   icons: { icon: "/marques/centrale-des-pneus.png" },
 };
 

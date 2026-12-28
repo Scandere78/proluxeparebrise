@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { FittingPrice } from "@/components/centrale/fitting-price";
-import { MiniCar } from "@/components/centrale/mini-car";
 import { ProductCard } from "@/components/centrale/product-card";
 import { Seasons } from "@/components/centrale/seasons";
 import { TyreFinder } from "@/components/centrale/tyre-finder";
 import { TyreReader } from "@/components/centrale/tyre-reader";
-import { VisitBlock } from "@/components/site/visit-block";
 import { getHomeCatalog } from "@/lib/catalog";
 import { bookingFor } from "@/lib/centrale-content";
 import { getSettings } from "@/lib/settings";
@@ -15,9 +14,9 @@ import { SHOP_PATH } from "@/lib/sites";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: { absolute: "Pneus neufs et montage à Épône (78) | La Centrale des Pneus" },
+  title: { absolute: "Pneus neufs et montage à Mézières-sur-Seine (78) | La Centrale des Pneus" },
   description:
-    "Pneus été, hiver et 4 saisons à Épône. Choisissez votre taille, réservez en ligne, payez et faites monter à l'atelier.",
+    "Pneus été, hiver et 4 saisons à Mézières-sur-Seine. Choisissez votre taille, réservez en ligne, payez et faites monter à l'atelier.",
   alternates: { canonical: "/centrale-des-pneus" },
 };
 
@@ -30,7 +29,7 @@ export default async function CentraleHome() {
         <h1>
           Vos pneus,
           <br />
-          montés à Épône
+          <em>montés à Mézières</em>
         </h1>
         <p>Choisissez la taille, on s&apos;occupe du montage.</p>
         {sizes.length > 0 ? (
@@ -40,7 +39,16 @@ export default async function CentraleHome() {
             Demander un prix
           </Link>
         )}
-        <MiniCar part="pneus" />
+        <Image
+          data-hero
+          src="/pieces/roue-nue.webp"
+          alt=""
+          width={820}
+          height={820}
+          priority
+          sizes="(min-width: 768px) 52rem, 120vw"
+          className="big-wheel"
+        />
       </section>
 
       <section>
@@ -60,7 +68,7 @@ export default async function CentraleHome() {
         <section className="wrap py-20 lg:py-24">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <h2 className="title title-lg">
-              En stock à Épône,
+              En stock à Mézières,
               <br />
               monté sur place
             </h2>
@@ -68,7 +76,7 @@ export default async function CentraleHome() {
               Voir la boutique
             </Link>
           </div>
-          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4">
+          <div className="stock-tyres">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -89,25 +97,6 @@ export default async function CentraleHome() {
           </div>
         </section>
       )}
-
-      <section className="on-dark bg-action py-16 text-center text-white lg:py-24">
-        <div className="wrap">
-          <h2 className="title title-lg">
-            Pare-brise à changer&nbsp;?
-            <br />
-            <span className="text-sun">4 pneus neufs offerts</span>
-          </h2>
-          <p className="mx-auto mb-8 mt-5 max-w-xl text-lg">
-            C&apos;est l&apos;un des cadeaux de Proluxe Pare-Brise, à la même adresse, pour tout remplacement. Conditions à
-            l&apos;atelier.
-          </p>
-          <Link href="/" className="btn btn-white btn-big">
-            Passer chez Proluxe
-          </Link>
-        </div>
-      </section>
-
-      <VisitBlock site="CENTRALE" settings={settings} />
     </>
   );
 }

@@ -9,7 +9,7 @@ const VISUALS: [word: RegExp, file: string][] = [
   [/batterie/, "batterie"],
   [/phare|optique/, "phare"],
   [/disque|frein/, "disque"],
-  [/jante/, "roue"],
+  [/jante/, "roue-nue"],
   [/pneu/, "pneus"],
   [/moteur/, "alterno"],
 ];

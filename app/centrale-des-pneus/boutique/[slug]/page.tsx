@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = [product.brand, product.name].filter(Boolean).join(" ");
   return {
     title,
-    description: `${title} à ${formatEuros(product.priceCents)}, à réserver en ligne et à retirer à Épône.`,
+    description: `${title} à ${formatEuros(product.priceCents)}, à réserver en ligne et à retirer à Mézières-sur-Seine.`,
     alternates: { canonical: `${SHOP_PATH}/${product.slug}` },
     openGraph: product.images[0] ? { images: [`/media/${product.images[0].id}`] } : undefined,
   };

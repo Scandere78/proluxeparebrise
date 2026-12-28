@@ -40,7 +40,6 @@ const nextConfig: NextConfig = {
     localPatterns: [
       { pathname: "/photos/**", search: "" },
       { pathname: "/pieces/**", search: "" },
-      { pathname: "/heros/**", search: "" },
       { pathname: "/marques/**", search: "" },
       { pathname: "/media/**", search: "" },
     ],

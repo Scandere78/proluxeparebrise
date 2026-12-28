@@ -28,8 +28,8 @@ export const DEFAULT_SETTINGS: Record<Site, SettingsData> = {
   CENTRALE: {
     phone: "07 63 90 72 78",
     email: "lacentraldespneus@gmail.com",
-    addressLine: "ZI des Ardilles, chemin des Ardilles",
-    city: "78680 Épône",
+    addressLine: "6 rue Maurice Fricotte",
+    city: "78970 Mézières-sur-Seine",
     hours,
     bays: 1,
     closedDays: [],

@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { CallButton } from "@/components/site/call-button";
 import { HoursList } from "@/components/site/hours-list";
+import { OpenNow } from "@/components/site/open-now";
 import { telHref } from "@/lib/format";
 import type { Site } from "@/lib/generated/prisma/enums";
+import { workshops } from "@/lib/proluxe-content";
 import { SITES, TERMS_PATH, WITHDRAW_PATH } from "@/lib/sites";
 import type { SettingsData } from "@/lib/validation";
 
@@ -11,73 +12,88 @@ export function mapsHref(site: Site, settings: SettingsData) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
+/** La seule fin de page des deux sites : appeler, venir, et les liens. Rien n'y est dit deux fois. */
 export function SiteFooter({ site, settings }: { site: Site; settings: SettingsData }) {
+  const { nav, call, booking, name, neighbour } = SITES[site];
   const other = SITES[site === "PROLUXE" ? "CENTRALE" : "PROLUXE"];
-  const { name, nav, call } = SITES[site];
+  const places =
+    site === "PROLUXE"
+      ? workshops(settings)
+      : [{ city: "L'atelier", address: [settings.addressLine, settings.city], phones: [], map: mapsHref(site, settings) }];
+
   return (
-    <footer className="on-dark bg-deep text-white">
-      <div className="call-strip">
-        <div className="wrap flex flex-col items-center justify-between gap-5 py-10 text-center md:flex-row md:text-left">
-          <p className="title title-lg">{call}</p>
-          <CallButton phone={settings.phone} className="btn-white btn-big" />
+    <footer className="site-end on-dark">
+      <div className="wrap">
+        <div className="end-top">
+          <div>
+            <p className="title title-lg">{call}</p>
+            <a href={telHref(settings.phone)} className="title end-phone">
+              {settings.phone}
+            </a>
+          </div>
+
+          <div className="end-grid">
+            {places.map(({ city, address, phones, map }) => (
+              <div key={city}>
+                <h2 className="title title-md">{city}</h2>
+                <address className="mt-2 not-italic">
+                  {address.map((line) => (
+                    <span key={line} className="block sm:whitespace-nowrap">
+                      {line}
+                    </span>
+                  ))}
+                </address>
+                {phones
+                  .filter((phone) => phone !== settings.phone)
+                  .map((phone) => (
+                    <a key={phone} href={telHref(phone)} className="block w-max py-1 font-bold tabular-nums hover:underline">
+                      {phone}
+                    </a>
+                  ))}
+                <a href={map} target="_blank" rel="noreferrer" className="link mt-1 inline-block py-1">
+                  Voir l&apos;itinéraire
+                </a>
+              </div>
+            ))}
+            <div>
+              <OpenNow hours={settings.hours} />
+              <div className="mt-2">
+                <HoursList hours={settings.hours} />
+              </div>
+              <Link href={booking} className="link mt-1 inline-block py-1">
+                Prendre rendez-vous
+              </Link>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="wrap grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1.2fr_1fr_1fr]">
-        <div>
-          <p className="title text-2xl">{name}</p>
-          <address className="mt-3 not-italic text-white/85">
-            {settings.addressLine}
-            <br />
-            {settings.city}
-          </address>
-          <a href={mapsHref(site, settings)} target="_blank" rel="noreferrer" className="link mt-3 inline-block">
-            Voir l&apos;itinéraire
-          </a>
-        </div>
-        <div className="text-white/85">
-          <HoursList hours={settings.hours} />
-        </div>
-        <div className="grid content-start gap-2">
-          <a href={telHref(settings.phone)} className="font-bold tabular-nums hover:underline">
-            {settings.phone}
-          </a>
-          <a href={`mailto:${settings.email}`} className="break-words text-white/85 hover:underline">
-            {settings.email}
-          </a>
-        </div>
-        <nav aria-label="Pied de page" className="grid content-start gap-2 text-white/85">
+
+        <p className="end-neighbour">
+          {neighbour}{" "}
+          <Link href={other.home} className="link whitespace-nowrap">
+            Voir {other.name}
+          </Link>
+        </p>
+
+        <nav aria-label="Pied de page" className="end-links">
+          <span>{name}</span>
           {nav.map(({ href, label }) => (
-            <Link key={href} href={href} className="hover:underline">
+            <Link key={href} href={href}>
               {label}
             </Link>
           ))}
-          <Link href={other.home} className="hover:underline">
-            {other.name}
-          </Link>
-        </nav>
-      </div>
-      <div className="border-t border-white/15">
-        <div className="wrap flex flex-wrap gap-x-6 gap-y-2 py-5 text-sm text-white/75">
-          <Link href="/mentions-legales" className="hover:underline">
-            Mentions légales
-          </Link>
-          <Link href="/confidentialite" className="hover:underline">
-            Confidentialité
-          </Link>
+          <a href={`mailto:${settings.email}`}>{settings.email}</a>
+          <Link href="/mentions-legales">Mentions légales</Link>
+          <Link href="/confidentialite">Confidentialité</Link>
           {site === "CENTRALE" && (
             <>
-              <Link href={TERMS_PATH} className="hover:underline">
-                Conditions de vente
-              </Link>
-              <Link href={WITHDRAW_PATH} className="hover:underline">
-                Renoncer au contrat ici
-              </Link>
+              <Link href={TERMS_PATH}>Conditions de vente</Link>
+              <Link href={WITHDRAW_PATH}>Renoncer au contrat ici</Link>
             </>
           )}
-          <Link href="/connexion" prefetch={false} rel="nofollow" className="hover:underline sm:ml-auto">
+          <Link href="/connexion" prefetch={false} rel="nofollow">
             Espace garage
           </Link>
-        </div>
+        </nav>
       </div>
     </footer>
   );

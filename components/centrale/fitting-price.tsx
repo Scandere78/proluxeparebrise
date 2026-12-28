@@ -19,7 +19,7 @@ export function FittingPrice({ rates }: { rates: string }) {
   const total = unit ? euros.format(Number(unit.replace(",", ".")) * count) : line.price;
 
   return (
-    <div className="mt-12 grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
+    <div className="mt-8 grid items-center gap-8 lg:mt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-20">
       <div className="min-w-0">
         <fieldset>
           <legend className="mb-3 text-lg font-bold">Votre pneu</legend>
@@ -66,7 +66,7 @@ export function FittingPrice({ rates }: { rates: string }) {
           {[1, 2, 3, 4].map((n) => (
             <Image
               key={n}
-              src="/pieces/roue.webp"
+              src="/pieces/roue-nue.webp"
               alt=""
               width={820}
               height={820}
@@ -77,7 +77,7 @@ export function FittingPrice({ rates }: { rates: string }) {
             />
           ))}
         </div>
-        <p aria-live="polite" className="price mt-6 text-[5.5rem] leading-none tracking-[-0.05em] sm:text-[8.5rem]">
+        <p aria-live="polite" className="price mt-4 text-[4.75rem] leading-none tracking-[-0.05em] sm:text-[8.5rem]">
           {total}
         </p>
         <p className="mt-3 text-lg">{unit ? "Montage, valve et équilibrage compris" : line.label}</p>
