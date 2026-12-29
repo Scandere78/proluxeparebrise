@@ -13,7 +13,7 @@ export function PasswordForm() {
     const form = event.currentTarget;
     const data = new FormData(form);
     const newPassword = String(data.get("next"));
-    if (newPassword.length < 12) return setMessage({ ok: false, text: "12 caractères au minimum." });
+    if (newPassword.length < 8) return setMessage({ ok: false, text: "8 caractères au minimum." });
     setPending(true);
     const { error } = await authClient.changePassword({
       currentPassword: String(data.get("current")),
@@ -39,7 +39,7 @@ export function PasswordForm() {
         name="next"
         type="password"
         autoComplete="new-password"
-        hint="12 caractères au minimum"
+        hint="8 caractères au minimum"
         required
       />
       <button type="submit" disabled={pending} className="btn btn-line justify-self-start">

@@ -11,8 +11,8 @@ import { PrismaClient } from "../lib/generated/prisma/client";
 
 const wanted = process.env.ADMIN_PSEUDO?.trim().toLowerCase() || undefined;
 const password = process.env.ADMIN_PASSWORD;
-if (!/^[a-z0-9_.]{3,30}$/.test(wanted ?? "admin") || !password || password.length < 12) {
-  console.error("Renseignez ADMIN_PASSWORD (12 caractères au minimum). ADMIN_PSEUDO : 3 à 30 lettres sans accent ou chiffres.");
+if (!/^[a-z0-9_.]{3,30}$/.test(wanted ?? "admin") || !password || password.length < 8) {
+  console.error("Renseignez ADMIN_PASSWORD (8 caractères au minimum). ADMIN_PSEUDO : 3 à 30 lettres sans accent ou chiffres.");
   process.exit(1);
 }
 

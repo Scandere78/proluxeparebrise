@@ -18,7 +18,7 @@ Ne jamais mettre `SEED_DEMO=1` ici. Le script refuse de toute façon une base qu
 ## 2. Le compte du garage
 
 1. Créer `BETTER_AUTH_SECRET` : une longue suite au hasard, au moins 32 caractères.
-2. Mettre `ADMIN_PASSWORD` (12 caractères au moins) dans `.env`, lancer `pnpm admin:create`, puis effacer la ligne. Le pseudo est `admin`, ou celui d'`ADMIN_PSEUDO`.
+2. Mettre `ADMIN_PASSWORD` (8 caractères au moins) dans `.env`, lancer `pnpm admin:create`, puis effacer la ligne. Le pseudo est `admin`, ou celui d'`ADMIN_PSEUDO`.
 3. Pour changer d'accès, relancer la commande : l'ancien pseudo et l'ancien mot de passe ne marchent plus.
 
 ## 3. Le domaine

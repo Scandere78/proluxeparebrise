@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 export const auth = betterAuth({
   database: prismaAdapter(db, { provider: "postgresql" }),
   // Aucun compte ne se crée depuis le site : voir scripts/create-admin.mts.
-  emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
+  emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 8 },
   plugins: [username({ displayUsername: false })],
   // On entre par le pseudo seulement, et personne ne peut demander quels pseudos existent.
   disabledPaths: ["/sign-in/email", "/sign-up/email", "/is-username-available"],
