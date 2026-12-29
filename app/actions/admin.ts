@@ -170,7 +170,7 @@ export async function saveProduct(form: FormData): Promise<AdminResult> {
   await requireAdmin();
   const id = field(form, "id");
   const values = Object.fromEntries(
-    ["name", "brand", "reference", "description", "condition", "priceCents", "beforeCents", "stock",
+    ["name", "brand", "reference", "barcode", "description", "condition", "priceCents", "beforeCents", "stock",
       "categoryId", "width", "height", "diameter", "loadSpeed", "season", "labelFuel", "labelWet", "labelNoise",
       "labelNoiseDb", "eprelId"].map((name) => [name, field(form, name)]),
   );
@@ -186,6 +186,8 @@ export async function saveProduct(form: FormData): Promise<AdminResult> {
     if (id) {
       // L'adresse de la fiche ne change pas avec le nom : les liens partagés restent bons.
       const { stock, ...data } = parsed.data;
+      // Un code scanné au rangement pendant que la fiche était ouverte n'est pas effacé.
+      if ((data.barcode ?? "") === field(form, "barcodeSeen")) delete data.barcode;
       await db.$transaction(async (tx) => {
         await tx.product.update({ where: { id }, data });
         await moveStock(tx, id, Number(field(form, "stockSeen")), stock);
@@ -200,7 +202,10 @@ export async function saveProduct(form: FormData): Promise<AdminResult> {
       return failure("Une réservation vient de changer ce stock, rien n'est enregistré. Vérifiez le stock affiché, puis recommencez.");
     }
     if (isUniqueError(error)) {
-      const { reference } = parsed.data;
+      const { reference, barcode } = parsed.data;
+      if (barcode && (await db.product.count({ where: { barcode, NOT: { id } } }))) {
+        return failure("Ce code-barres est déjà celui d'un autre produit.", { barcode: "Déjà utilisé" });
+      }
       const taken = reference && (await db.product.count({ where: { reference, NOT: { id } } }));
       return taken
         ? failure("Cette référence existe déjà.", { reference: "Déjà utilisée" })
@@ -284,15 +289,15 @@ export async function previewImport(source: string) {
 export async function runImport(source: string, seen: SeenStocks): Promise<AdminResult> {
   await requireAdmin();
   try {
-    const { total, updated } = await importProducts(source.slice(0, MAX_CSV), seen);
+    const { total, updated, skipped } = await importProducts(source.slice(0, MAX_CSV), seen);
     revalidateTag(CATALOG_TAG);
     refresh();
-    return { ok: true, message: `${total} produits enregistrés, dont ${updated} mis à jour.` };
+    return { ok: true, message: `${total} produits enregistrés, dont ${updated} mis à jour.${skipped ? ` Lignes écartées : ${skipped}.` : ""}` };
   } catch (error) {
     if (error instanceof StaleStockError) {
       return failure("Un stock a changé depuis l'aperçu, rien n'est importé. Choisissez de nouveau le fichier.");
     }
-    if (isUniqueError(error)) return failure("Deux références se ressemblent trop. Rien n'a été importé.");
+    if (isUniqueError(error)) return failure("Une référence ou un code-barres est déjà celui d'un autre produit. Rien n'a été importé.");
     throw error;
   }
 }

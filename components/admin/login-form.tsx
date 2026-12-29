@@ -15,21 +15,21 @@ export function LoginForm() {
     const data = new FormData(event.currentTarget);
     setPending(true);
     setError("");
-    const { error: failure } = await authClient.signIn.email({
-      email: String(data.get("email")),
+    const { error: failure } = await authClient.signIn.username({
+      username: String(data.get("username")).trim(),
       password: String(data.get("password")),
     });
     if (!failure) return window.location.assign("/admin");
     setPending(false);
-    // Même message pour une adresse inconnue : on ne dit pas quels comptes existent.
+    // Même message pour un pseudo inconnu : on ne dit pas quels comptes existent.
     setError(
-      failure.status === 429 ? "Trop d'essais. Attendez une minute." : "E-mail ou mot de passe incorrect.",
+      failure.status === 429 ? "Trop d'essais. Attendez une minute." : "Pseudo ou mot de passe incorrect.",
     );
   }
 
   return (
     <form onSubmit={onSubmit} className="grid gap-5">
-      <TextField label="E-mail" name="email" type="email" autoComplete="username" required />
+      <TextField label="Pseudo" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       <div>
         <TextField
           label="Mot de passe"

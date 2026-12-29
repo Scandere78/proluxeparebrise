@@ -80,6 +80,11 @@ model Product {
   name          String
   brand         String         @default("")
   reference     String?        @unique
+  /// Chiffres du code-barres de la boîte.
+  barcode       String?        @unique
+  /// Où la pièce est rangée dans les armoires.
+  spotId        String?
+  spot          StorageSpot?   @relation(fields: [spotId], references: [id], onDelete: SetNull)
   description   String         @default("")
   condition     Condition      @default(NEUF)
   /// Prix réellement payé.
@@ -111,6 +116,19 @@ model Product {
 
   @@index([published, categoryId, createdAt])
   @@index([published, diameter, width, height])
+  @@index([spotId])
+}
+
+/// Une étagère d'armoire. Son étiquette porte `number`, elle reste donc bonne quoi qu'on y range.
+model StorageSpot {
+  id        String    @id @default(cuid())
+  number    Int       @unique @default(autoincrement())
+  cabinet   String
+  shelf     Int
+  products  Product[]
+  createdAt DateTime  @default(now())
+
+  @@unique([cabinet, shelf])
 }
 
 /// Photos en base, déjà réduites en WebP : aucun stockage externe à ouvrir,
@@ -405,6 +423,8 @@ model RequestLimit {
 model User {
   id            String    @id
   name          String
+  /// Le pseudo de connexion, en minuscules.
+  username      String?   @unique
   email         String    @unique
   emailVerified Boolean   @default(false)
   image         String?

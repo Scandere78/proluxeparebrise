@@ -4,18 +4,19 @@ import { fieldErrors, productSchema, type ProductInput } from "@/lib/validation"
 
 export const IMPORT_COLUMNS = [
   "nom", "marque", "reference", "rayon", "prix", "ancien prix", "stock",
-  "largeur", "hauteur", "diametre", "indices", "saison", "etat", "description",
+  "largeur", "hauteur", "diametre", "indices", "saison", "etat", "description", "code barres",
 ] as const;
 
 export const MAX_ROWS = 500;
 
-/** `update` ne porte que les colonnes présentes : une liste de prix n'efface ni stock ni description. */
+/** `update` ne porte que les colonnes présentes : une liste de prix n'efface ni stock ni description, ni un code scanné. */
 type Row = ProductInput & { category: string; update: Partial<Omit<ProductInput, "published" | "categoryId">> };
 export type ImportPreview = { rows: Row[]; errors: string[] };
 
 const OPTIONAL = {
   marque: "brand", description: "description", etat: "condition", "ancien prix": "beforeCents", stock: "stock",
   largeur: "width", hauteur: "height", diametre: "diameter", indices: "loadSpeed", saison: "season",
+  "code barres": "barcode",
 } as const;
 
 const SEASONS: Record<string, string> = {
@@ -37,6 +38,7 @@ export function readProductCsv(source: string): ImportPreview {
   const rows: Row[] = [];
   const errors: string[] = [];
   const seen = new Set<string>();
+  const barcodes = new Set<string>();
   lines.forEach((cells, index) => {
     const line = index + 2;
     const get = (name: (typeof IMPORT_COLUMNS)[number]) => cells[columns.indexOf(name)] ?? "";
@@ -45,6 +47,8 @@ export function readProductCsv(source: string): ImportPreview {
       name: get("nom"),
       brand: get("marque"),
       reference: get("reference"),
+      // Une colonne absente n'efface pas les codes déjà scannés.
+      barcode: columns.includes("code barres") ? get("code barres") : undefined,
       description: get("description"),
       condition: get("etat") === "" ? "NEUF" : CONDITIONS[slugify(get("etat"))],
       priceCents: get("prix"),
@@ -63,14 +67,16 @@ export function readProductCsv(source: string): ImportPreview {
     const category = get("rayon");
     if (!parsed.success) {
       const [field, message] = Object.entries(fieldErrors(parsed.error))[0];
-      errors.push(`Ligne ${line} (${get("nom") || "sans nom"}) : ${field === "season" ? "saison inconnue" : field === "condition" ? "état inconnu, écrivez neuf ou occasion" : message}`);
+      errors.push(`Ligne ${line} (${get("nom") || "sans nom"}) : ${field === "season" ? "saison inconnue" : field === "condition" ? "état inconnu, écrivez neuf ou occasion" : field === "barcode" ? "code-barres illisible, dans Excel mettez cette colonne au format Texte" : message}`);
     } else if (!category || !slugify(category)) errors.push(`Ligne ${line} : rayon manquant`);
     else if (!parsed.data.reference) errors.push(`Ligne ${line} : référence manquante`);
     else if (seen.has(parsed.data.reference)) errors.push(`Ligne ${line} : référence ${parsed.data.reference} en double`);
+    else if (parsed.data.barcode && barcodes.has(parsed.data.barcode)) errors.push(`Ligne ${line} : code-barres ${parsed.data.barcode} en double`);
     else {
       seen.add(parsed.data.reference);
+      if (parsed.data.barcode) barcodes.add(parsed.data.barcode);
       const given = Object.entries(OPTIONAL)
-        .filter(([column]) => columns.includes(column) && (!["stock", "etat"].includes(column) || get(column as "stock" | "etat") !== ""))
+        .filter(([column]) => columns.includes(column) && (!["stock", "etat", "code barres"].includes(column) || get(column as "stock" | "etat" | "code barres") !== ""))
         .map(([, key]) => [key, parsed.data[key]]);
       const { name, priceCents } = parsed.data;
       rows.push({ ...parsed.data, category, update: { name, priceCents, ...Object.fromEntries(given) } });

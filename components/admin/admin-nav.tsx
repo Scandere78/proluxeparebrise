@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, FileText, House, Menu, Package, ReceiptText, Settings, Truck, Users } from "lucide-react";
+import { CalendarDays, FileText, House, Menu, Package, ReceiptText, ScanBarcode, Settings, Truck, Users } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { adminLinks, ON_PHONE_BAR } from "@/lib/admin/nav";
@@ -11,6 +11,7 @@ const ICONS = {
   calendar: CalendarDays,
   orders: ReceiptText,
   products: Package,
+  storage: ScanBarcode,
   invoices: FileText,
   customers: Users,
   suppliers: Truck,

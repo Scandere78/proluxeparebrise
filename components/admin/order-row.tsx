@@ -4,6 +4,7 @@ import { AdminForm, AdminTextarea, FormStatus, SubmitButton } from "@/components
 import { GivenContact, StatusText } from "@/components/admin/list-parts";
 import { RefundBox } from "@/components/admin/refund-box";
 import { ORDER_STATUS } from "@/lib/admin/labels";
+import { spotCode } from "@/lib/barcode";
 import { newContact } from "@/lib/contact";
 import { formatDateTime, formatEuros, telHref } from "@/lib/format";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -12,7 +13,7 @@ import { formatPhone } from "@/lib/validation";
 
 export const ORDER_INCLUDE = {
   customer: true,
-  items: true,
+  items: { include: { product: { select: { spot: { select: { cabinet: true, shelf: true } } } } } },
   invoices: { where: { kind: "FACTURE", creditedById: null }, select: { id: true, number: true } },
 } satisfies Prisma.OrderInclude;
 
@@ -67,6 +68,7 @@ export function OrderRow({ order, open }: { order: Order; open?: boolean }) {
                 <li key={item.id} className="flex justify-between gap-4 py-2">
                   <span>
                     {item.quantity} × {item.name}
+                    {item.product?.spot && <b className="block">Étagère {spotCode(item.product.spot)}{order.status !== "ANNULEE" && ", stock déjà décompté"}</b>}
                   </span>
                   <span className="tabular-nums">{formatEuros(item.unitCents * item.quantity)}</span>
                 </li>

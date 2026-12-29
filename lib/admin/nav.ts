@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/admin/calendrier", label: "Calendrier", icon: "calendar", count: "appointments" },
   { href: "/admin/commandes", label: "Commandes", icon: "orders", count: "orders", shop: true },
   { href: "/admin/produits", label: "Produits", icon: "products", shop: true },
+  { href: "/admin/rangement", label: "Rangement", icon: "storage", shop: true },
   { href: "/admin/factures", label: "Factures", icon: "invoices" },
   { href: "/admin/clients", label: "Clients", icon: "customers" },
   { href: "/admin/fournisseurs", label: "Fournisseurs", icon: "suppliers", shop: true },

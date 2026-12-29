@@ -1,5 +1,5 @@
 import { getSession } from "@/lib/auth";
-import { toCsv } from "@/lib/csv";
+import { digitsCell, toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { SEASON_LABEL } from "@/lib/format";
 import { IMPORT_COLUMNS } from "@/lib/product-import";
@@ -14,7 +14,7 @@ async function productRows() {
     ...products.map((p) => [
       p.name, p.brand, p.reference ?? "", p.category.name, euros(p.priceCents), euros(p.beforeCents), p.stock,
       p.width ?? "", p.height ?? "", p.diameter ?? "", p.loadSpeed, p.season ? SEASON_LABEL[p.season] : "",
-      p.condition === "NEUF" ? "Neuf" : "Occasion", p.description,
+      p.condition === "NEUF" ? "Neuf" : "Occasion", p.description, digitsCell(p.barcode ?? ""),
     ]),
   ];
 }

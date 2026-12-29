@@ -1,3 +1,4 @@
+import { isProductBarcode, readCode, spotNumber } from "@/lib/barcode";
 import { z } from "zod";
 import { fromParisInput } from "@/lib/paris-time";
 import { isSiren } from "@/lib/siren";
@@ -136,12 +137,15 @@ export function parseEuros(value: string): number | null {
   return /^\d{1,6}(\.\d{1,2})?$/.test(clean) ? Math.round(Number(clean) * 100) : null;
 }
 
-const euros = z.string().transform((value, ctx) => {
-  const cents = parseEuros(value);
-  if (cents) return cents;
-  ctx.addIssue({ code: "custom", message: "Prix invalide, exemple : 89,90" });
-  return z.NEVER;
-});
+/** `empty` : ce que vaut un champ laissé vide. */
+const euros = <T>(empty: T) =>
+  z.string().transform((value, ctx): number | T => {
+    if (!value.trim()) return empty;
+    const cents = parseEuros(value);
+    if (cents) return cents;
+    ctx.addIssue({ code: "custom", message: "Prix invalide, exemple : 89,90" });
+    return z.NEVER;
+  });
 
 const optionalInt = (min: number, max: number) =>
   z
@@ -152,15 +156,24 @@ const optionalInt = (min: number, max: number) =>
       error: `Entre ${min} et ${max}`,
     });
 
+/** Absent d'une saisie, il ne change pas ; vide, il s'efface. */
+const barcode = z
+  .string()
+  .transform((value) => readCode(value) || null)
+  .refine((code) => code === null || isProductBarcode(code), "8 ou 13 chiffres, recopiez ceux sous les barres")
+  .refine((code) => code === null || spotNumber(code) === null, "C'est l'étiquette d'une étagère, pas celle d'une pièce")
+  .optional();
+
 export const productSchema = z
   .object({
     name: text(120).min(2, "Donnez un nom au produit"),
     brand: text(60),
     reference: text(60).transform((v) => v || null),
+    barcode,
     description: text(3000),
     condition: z.enum(["NEUF", "OCCASION"]),
-    priceCents: euros,
-    beforeCents: z.union([z.literal("").transform(() => null), euros]),
+    priceCents: euros(0),
+    beforeCents: euros(null),
     stock: z.coerce.number("Quantité invalide").int("Nombre entier").min(0).max(9999),
     published: z.boolean(),
     categoryId: z.string().min(1, "Choisissez un rayon"),
@@ -178,6 +191,7 @@ export const productSchema = z
     labelSnow: z.boolean(),
     eprelId: text(12).refine((v) => /^\d*$/.test(v), "Des chiffres seulement"),
   })
+  .refine((v) => !v.published || v.priceCents > 0, { path: ["priceCents"], message: "Il faut un prix pour vendre, exemple : 89,90" })
   .refine((v) => v.beforeCents === null || v.beforeCents > v.priceCents, {
     path: ["beforeCents"],
     message: "L'ancien prix doit être plus haut que le prix",

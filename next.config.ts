@@ -3,12 +3,12 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
-const contentSecurityPolicy = (images = "") => ({
+const contentSecurityPolicy = (images = "", scripts = "") => ({
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
       // Next injecte ses scripts d'amorçage en ligne : sans nonce, les pages restent servies par le CDN.
-      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${scripts}`,
       "style-src 'self' 'unsafe-inline'",
       `img-src 'self' data: blob:${images}`,
       "font-src 'self'",
@@ -48,7 +48,14 @@ const nextConfig: NextConfig = {
     return [
       { source: "/((?!media/).*)", headers: securityHeaders },
       // Les pièces d'un fournisseur montrent ses photos. Le navigateur garde la règle de la première page ouverte.
-      { source: "/admin/:path*", headers: [contentSecurityPolicy(" https:")] },
+      {
+        source: "/admin/:path*",
+        headers: [
+          // Le lecteur de codes-barres est en WebAssembly et se sert de l'appareil photo.
+          contentSecurityPolicy(" https:", " 'wasm-unsafe-eval'"),
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+        ],
+      },
     ];
   },
 };

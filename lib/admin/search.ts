@@ -1,5 +1,6 @@
 import "server-only";
 import { customerSearch, customersOf, plateSearch } from "@/lib/admin/list";
+import { readCode, spotCode } from "@/lib/barcode";
 import { db } from "@/lib/db";
 import { formatDateTime, formatEuros, productLabel } from "@/lib/format";
 import type { Site } from "@/lib/generated/prisma/enums";
@@ -48,8 +49,9 @@ export async function searchAdmin(raw: string, site?: Site): Promise<SearchHit[]
       : [],
     withShop
       ? db.product.findMany({
-          where: { OR: [{ name: contains }, { brand: contains }, { reference: contains }] },
+          where: { OR: [{ name: contains }, { brand: contains }, { reference: contains }, { barcode: readCode(q) }] },
           omit: { description: true },
+          include: { spot: true },
           orderBy: { updatedAt: "desc" },
           take: PER_GROUP,
         })
@@ -85,7 +87,7 @@ export async function searchAdmin(raw: string, site?: Site): Promise<SearchHit[]
       group: "Produits",
       href: `/admin/produits/${p.id}`,
       title: productLabel(p),
-      detail: `${formatEuros(p.priceCents)}, ${p.stock} en stock`,
+      detail: `${p.priceCents ? formatEuros(p.priceCents) : "Sans prix"}, ${p.stock} en stock${p.spot ? `, étagère ${spotCode(p.spot)}` : ""}`,
     })),
   ];
 }

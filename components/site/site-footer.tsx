@@ -90,9 +90,10 @@ export function SiteFooter({ site, settings }: { site: Site; settings: SettingsD
               <Link href={WITHDRAW_PATH}>Renoncer au contrat ici</Link>
             </>
           )}
-          <Link href="/connexion" prefetch={false} rel="nofollow">
+          {/* Un vrai chargement de page : les droits de l'appareil photo se donnent à l'ouverture de l'espace garage. */}
+          <a href="/connexion" rel="nofollow">
             Espace garage
-          </Link>
+          </a>
         </nav>
       </div>
     </footer>

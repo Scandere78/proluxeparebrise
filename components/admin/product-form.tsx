@@ -29,6 +29,7 @@ export function ProductForm({ product, categories }: { product?: Product; catego
         <>
           <input type="hidden" name="id" value={product.id} />
           <input type="hidden" name="stockSeen" value={product.stock} />
+          <input type="hidden" name="barcodeSeen" value={product.barcode ?? ""} />
         </>
       )}
       <AdminInput label="Nom" name="name" defaultValue={product?.name} className="sm:col-span-4" />
@@ -65,6 +66,17 @@ export function ProductForm({ product, categories }: { product?: Product; catego
         inputMode="numeric"
         defaultValue={product?.stock ?? 0}
         className="sm:col-span-2"
+      />
+
+      <AdminInput
+        key={`code-${product?.barcode}`}
+        label="Code-barres"
+        name="barcode"
+        inputMode="numeric"
+        maxLength={40}
+        defaultValue={product?.barcode ?? ""}
+        hint="Facultatif. Les chiffres sous les barres de la boîte."
+        className="sm:col-span-3"
       />
 
       <fieldset className="grid grid-cols-3 gap-4 border-t border-line pt-5 sm:col-span-6 sm:grid-cols-5">

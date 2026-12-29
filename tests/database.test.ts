@@ -139,7 +139,7 @@ describe("import d'une liste", () => {
     const csv = "Nom;Référence;Rayon;Prix\nPneu;R1;Pneus;55";
     const { seen, stockChanges } = await previewProducts(csv);
     expect(stockChanges).toEqual([]);
-    expect(await importProducts(csv, seen)).toEqual({ total: 1, updated: 1 });
+    expect(await importProducts(csv, seen)).toEqual({ total: 1, updated: 1, skipped: 0 });
     expect(await db.product.findUniqueOrThrow({ where: { id: productId } })).toMatchObject({
       priceCents: 5500, stock: 5, description: "Texte", brand: "Marque", beforeCents: 6000, condition: "OCCASION", width: 205, published: false,
     });

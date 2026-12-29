@@ -1,5 +1,5 @@
-/** L'export protège « +33 » en « '+33 » : on retire cette apostrophe à la relecture. */
-const clean = (cell: string) => cell.trim().replace(/^'(?=[=+\-@])/, "");
+/** L'export protège « +33 » en « '+33 » et un code-barres en « ="0404" » : la relecture retire cet habillage. */
+const clean = (cell: string) => cell.trim().replace(/^="(\d*)"$/, "$1").replace(/^'(?=[=+\-@])/, "");
 
 /** Lecture d'un CSV d'Excel français : « ; » ou « , » ou tabulation, guillemets, accents en UTF-8. */
 export function parseCsv(source: string): string[][] {
@@ -34,9 +34,13 @@ export function parseCsv(source: string): string[][] {
   return rows.filter((cells) => cells.some(Boolean));
 }
 
+/** Excel arrondit un code-barres et perd son zéro de tête, sauf écrit comme ceci. */
+export const digitsCell = (digits: string) => ({ digits });
+
 /** Une cellule qui commence par = + - @ serait exécutée par Excel : on la neutralise. */
-export function toCsv(rows: (string | number)[][]) {
-  const escape = (value: string | number) => {
+export function toCsv(rows: (string | number | { digits: string })[][]) {
+  const escape = (value: string | number | { digits: string }) => {
+    if (typeof value === "object") return /^\d+$/.test(value.digits) ? `"=""${value.digits}"""` : '""';
     const safe = typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
     return `"${safe.replace(/"/g, '""')}"`;
   };

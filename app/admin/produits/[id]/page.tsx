@@ -5,6 +5,7 @@ import { ConfirmButton } from "@/components/admin/confirm-button";
 import { PhotoManager } from "@/components/admin/photo-manager";
 import { ProductForm } from "@/components/admin/product-form";
 import { requireAdmin } from "@/lib/auth";
+import { spotCode } from "@/lib/barcode";
 import { db } from "@/lib/db";
 import { SHOP_PATH } from "@/lib/sites";
 
@@ -16,12 +17,12 @@ export default async function EditProductPage({ params, searchParams }: Props) {
   const [found, categories] = await Promise.all([
     db.product.findUnique({
       where: { id },
-      include: { images: { select: { id: true }, orderBy: { position: "asc" } } },
+      include: { spot: true, images: { select: { id: true }, orderBy: { position: "asc" } } },
     }),
     db.category.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
   ]);
   if (!found) notFound();
-  const { images, ...product } = found;
+  const { images, spot, ...product } = found;
 
   return (
     <>
@@ -41,6 +42,12 @@ export default async function EditProductPage({ params, searchParams }: Props) {
           Voir dans la boutique
         </Link>
       )}
+      <p className="mt-2">
+        {spot && <>Rangé sur l&apos;étagère <b>{spotCode(spot)}</b>. </>}
+        <Link href={`/admin/rangement?piece=${product.id}`} className="inline-block py-2 underline">
+          {spot ? "Voir ou changer sa place" : "Le ranger dans une armoire"}
+        </Link>
+      </p>
       <div className="mt-10 space-y-14">
         <PhotoManager productId={product.id} images={images} />
         <ProductForm product={product} categories={categories} />

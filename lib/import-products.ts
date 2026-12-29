@@ -12,9 +12,26 @@ const readExisting = (references: string[]) =>
     select: { id: true, reference: true, name: true, stock: true, beforeCents: true },
   });
 
+/** Un code-barres déjà pris ailleurs écarte sa ligne : seule, elle ferait échouer tout le fichier. */
+async function readList(source: string) {
+  const { rows, errors } = readProductCsv(source);
+  const owners = await db.product.findMany({
+    where: { barcode: { in: rows.flatMap(({ barcode }) => barcode ?? []) } },
+    select: { barcode: true, reference: true, name: true },
+  });
+  const ownerOf = new Map(owners.map((owner) => [owner.barcode, owner]));
+  const kept = rows.filter(({ barcode, reference }) => {
+    const owner = barcode && ownerOf.get(barcode);
+    if (!owner || owner.reference === reference) return true;
+    errors.unshift(`Référence ${reference} : son code-barres est déjà sur « ${owner.name} » (${owner.reference ?? "sans référence"})`);
+    return false;
+  });
+  return { rows: kept, errors };
+}
+
 /** Montre ce que le fichier va faire, dont chaque stock déjà en base qu'il remplace. */
 export async function previewProducts(source: string) {
-  const { rows, errors } = readProductCsv(source);
+  const { rows, errors } = await readList(source);
   const existing = await readExisting(rows.map((row) => row.reference!));
   const planned = new Map(rows.map((row) => [row.reference, row.update.stock]));
   return {
@@ -32,7 +49,7 @@ export async function previewProducts(source: string) {
 
 /** Une fiche existante ne reçoit que les colonnes présentes dans le fichier, sans être remise en ligne. */
 export async function importProducts(source: string, seen: SeenStocks) {
-  const { rows } = readProductCsv(source);
+  const { rows, errors } = await readList(source);
   const existing = new Map((await readExisting(rows.map((row) => row.reference!))).map((p) => [p.reference, p]));
 
   await db.$transaction(
@@ -71,5 +88,5 @@ export async function importProducts(source: string, seen: SeenStocks) {
     },
     { timeout: 45_000 },
   );
-  return { total: rows.length, updated: existing.size };
+  return { total: rows.length, updated: existing.size, skipped: errors.length };
 }

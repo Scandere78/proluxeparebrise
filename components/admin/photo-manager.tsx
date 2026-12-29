@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { deleteImage, makeCover } from "@/app/actions/admin";
-import { shrink } from "@/lib/shrink-photo";
 import { attempt } from "@/components/admin/attempt";
+import { sendPhoto } from "@/components/admin/send-photo";
 
 export function PhotoManager({ productId, images }: { productId: string; images: { id: string }[] }) {
   const router = useRouter();
@@ -26,22 +26,7 @@ export function PhotoManager({ productId, images }: { productId: string; images:
     try {
       for (const [index, file] of files.entries()) {
         setMessage(`Photo ${index + 1} sur ${files.length}`);
-        const body = new FormData();
-        body.set("productId", productId);
-        body.set(
-          "photo",
-          await shrink(file).catch(() => {
-            throw new Error(`« ${file.name} » n'est pas une image lisible.`);
-          }),
-          "photo.jpg",
-        );
-        const response = await fetch("/api/images", { method: "POST", body }).catch(() => {
-          throw new Error("L'envoi a échoué. Vérifiez la connexion, puis recommencez.");
-        });
-        if (!response.ok) {
-          const data: { message?: string } = await response.json().catch(() => ({}));
-          throw new Error(data.message ?? "L'envoi a échoué, réessayez.");
-        }
+        await sendPhoto(productId, file);
       }
       setMessage("Photos ajoutées");
     } catch (error) {
