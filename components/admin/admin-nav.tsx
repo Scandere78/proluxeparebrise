@@ -6,7 +6,7 @@ import { AppIcon, Glyph } from "@/components/admin/os/glyph";
 import { adminLinks, appOf, ON_PHONE_BAR } from "@/lib/admin/nav";
 import type { Site } from "@/lib/generated/prisma/enums";
 
-type Props = { garage: Site | null; counts: { orders: number; appointments: number } };
+type Props = { garage: Site; counts: { orders: number; appointments: number } };
 
 /** Colonne d'applis sur ordinateur et tablette ; sur téléphone, le quotidien en bas et le reste sur l'accueil. */
 export function AdminNav({ garage, counts }: Props) {

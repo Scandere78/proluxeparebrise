@@ -4,25 +4,19 @@ import Link from "next/link";
 import { ScanSearch } from "@/components/admin/home/scan-search";
 import { PriceInput } from "@/components/admin/price-input";
 import { StockInput } from "@/components/admin/stock-input";
+import { PARTS, readPartsStock, readPartsWork } from "@/lib/admin/parts-work";
 import { spotCode } from "@/lib/barcode";
 import { db } from "@/lib/db";
 import { formatEuros } from "@/lib/format";
-import { PART_TO_STORE } from "@/lib/storage";
-import { READY_TO_SELL, UNNAMED } from "@/lib/unnamed";
 
 const SHOWN = 12;
-const PARTS = { category: { site: "PIECES" as const } };
 const count = new Intl.NumberFormat("fr-FR");
 
-/** L'accueil de La Centrale des Pièces : le stock d'abord, ce qui manque à côté. */
+/** Le stock de La Centrale des Pièces, pièce par pièce. */
 export async function StockDesk() {
-  const [unnamed, unpriced, toStore, ready, low, requests, latest, [stock]] = await Promise.all([
-    db.product.count({ where: { ...PARTS, name: UNNAMED } }),
-    db.product.count({ where: { ...PARTS, priceCents: 0 } }),
-    db.product.count({ where: { AND: [PARTS, PART_TO_STORE] } }),
-    db.product.count({ where: READY_TO_SELL }),
-    db.product.count({ where: { ...PARTS, published: true, stock: { lte: 2 } } }),
-    db.appointment.count({ where: { site: "PIECES", status: "NOUVEAU" } }),
+  const [work, stock, latest] = await Promise.all([
+    readPartsWork(),
+    readPartsStock(),
     db.product.findMany({
       where: PARTS,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -33,19 +27,7 @@ export async function StockDesk() {
         images: { select: { id: true }, orderBy: { position: "asc" }, take: 1 },
       },
     }),
-    db.$queryRaw<{ references: number; pieces: number; cents: number }[]>`
-      SELECT count(*)::int AS "references", coalesce(sum(p."stock"), 0)::int AS "pieces", coalesce(sum(p."stock"::bigint * p."priceCents"), 0)::float8 AS "cents"
-      FROM "Product" p JOIN "Category" c ON c."id" = p."categoryId" WHERE c."site" = 'PIECES'`,
   ]);
-  const list = "/admin/produits?statut=";
-  const work = [
-    { label: "Demandes de clients", value: requests, href: "/admin/rendez-vous?statut=NOUVEAU" },
-    { label: "Pièces à nommer", value: unnamed, href: `/admin/produits?q=${encodeURIComponent(UNNAMED)}` },
-    { label: "Pièces sans prix", value: unpriced, href: `${list}completer&tri=prix` },
-    { label: "Pièces à ranger", value: toStore, href: `${list}ranger` },
-    { label: "Prêtes à mettre en ligne", value: ready, href: `${list}prets` },
-    { label: "Stock bas", value: low, href: `${list}bas&tri=stock` },
-  ];
 
   return (
     <>
@@ -64,7 +46,7 @@ export async function StockDesk() {
       </header>
       <div className="desk">
         <section aria-label="Pièces" className="desk-list">
-          <ScanSearch />
+          <ScanSearch placeholder="Scannez un code-barres, ou tapez un nom ou une référence" />
           <p className="desk-sum">
             <b>{count.format(stock.references)}</b> {stock.references > 1 ? "références" : "référence"}, <b>{count.format(stock.pieces)}</b>{" "}
             {stock.pieces > 1 ? "pièces" : "pièce"}, <b>{formatEuros(stock.cents)}</b> au prix de vente

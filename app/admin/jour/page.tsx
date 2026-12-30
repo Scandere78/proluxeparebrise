@@ -18,7 +18,7 @@ import { db } from "@/lib/db";
 import { telHref } from "@/lib/format";
 import { fromParisInput, parisBounds, toParisInput } from "@/lib/paris-time";
 import { getSettings } from "@/lib/settings";
-import { SITE_KEYS, SITES } from "@/lib/sites";
+import { SITES } from "@/lib/sites";
 
 const long = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
 const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" });
@@ -29,7 +29,6 @@ export default async function DayPage({ searchParams }: { searchParams: Promise<
   await requireAdmin();
   const { jour } = await searchParams;
   const garage = await readGarage();
-  const garages = garage ? [garage] : SITE_KEYS;
   const now = new Date();
   const today = parisBounds(now);
   const day = dayNear(typeof jour === "string" ? jour : undefined, now);
@@ -50,7 +49,7 @@ export default async function DayPage({ searchParams }: { searchParams: Promise<
       include: { customer: { select: { name: true } } },
     }),
     // Seuls les pneus se commandent en ligne.
-    garage && garage !== "CENTRALE"
+    garage !== "CENTRALE"
       ? []
       : db.order.findMany({
           where: { OR: [{ status: "NOUVELLE" }, ORDER_TO_REFUND] },
@@ -58,18 +57,17 @@ export default async function DayPage({ searchParams }: { searchParams: Promise<
           include: { customer: { select: { name: true, phone: true } }, items: { select: { name: true, quantity: true } } },
           take: 4,
         }),
-    Promise.all(garages.map((site) => getSettings(site))),
+    getSettings(garage),
   ]);
   const weekday = (new Date(`${day.date}T12:00:00Z`).getUTCDay() + 6) % 7;
-  const slots = settings.map(({ hours }) => hours[weekday]).filter((slot) => slot !== null);
+  const slots = [settings.hours[weekday]].filter((slot) => slot !== null);
   const arrow = "grid size-11 place-items-center border border-line hover:bg-mist active:bg-line";
 
   const plan = (
     <section aria-label="Planning du jour" className="home-plan">
       <DayPlan
         day={day.date}
-        // La Centrale des Pièces reçoit peu de voitures : sa ligne ne prend de la place que si elle sert.
-        garages={garages.filter((site) => garage || site !== "PIECES" || planned.some((car) => car.site === site))}
+        garages={[garage]}
         now={day.isToday ? minutesOf(toParisInput(now)) : null}
         openHour={Math.min(...slots.map(({ open }) => Number(open.slice(0, 2))), slots.length ? 24 : 9)}
         closeHour={Math.max(...slots.map(({ close }) => Math.ceil(Number(close.slice(0, 2)) + Number(close.slice(3)) / 60)), slots.length ? 0 : 19)}
@@ -112,7 +110,7 @@ export default async function DayPage({ searchParams }: { searchParams: Promise<
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 max-sm:w-full max-sm:justify-between">
           <div>
             <h1 className="title title-lg first-letter:uppercase max-sm:!text-[1.4rem]">{long.format(shown.dayStart)}</h1>
-            <p className="font-semibold text-dim">{garage ? SITES[garage].name : "Les trois sites"}</p>
+            <p className="font-semibold text-dim">{SITES[garage].name}</p>
           </div>
           <div className="flex gap-2">
             <Link scroll={false} href={`/admin/jour?jour=${day.previous}`} aria-label="Jour précédent" className={arrow}>

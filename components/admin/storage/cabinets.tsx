@@ -11,7 +11,7 @@ export function Cabinets({ cabinets, lit, placing, onOpen }: Props) {
         <section key={name} aria-label={`Armoire ${name}`} className="cabinet">
           <h2>{name}</h2>
           <ul>
-            {shelves.map(({ id, number, shelf, parts }) => {
+            {shelves.map(({ id, number, shelf, parts, photo }) => {
               const code = spotCode({ cabinet: name, shelf });
               return (
                 <li key={id}>
@@ -22,6 +22,8 @@ export function Cabinets({ cabinets, lit, placing, onOpen }: Props) {
                     onClick={() => onOpen(number)}
                   >
                     <b>{code}</b>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {photo && <img src={`/admin/etageres/${photo}`} alt="" loading="lazy" />}
                     <span>{parts || "Vide"}</span>
                   </button>
                 </li>

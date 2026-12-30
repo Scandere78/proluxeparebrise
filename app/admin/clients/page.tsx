@@ -13,7 +13,7 @@ export default async function CustomersPage({ searchParams }: Props) {
   await requireAdmin();
   const params = readListParams(await searchParams);
   const garage = await readGarage();
-  const where = { AND: [customerSearch(params.q) ?? {}, garage ? customersOf(garage) : {}] };
+  const where = { AND: [customerSearch(params.q) ?? {}, customersOf(garage)] };
   const [customers, total] = await Promise.all([
     db.customer.findMany({
       where,

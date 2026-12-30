@@ -16,10 +16,10 @@ export const viewport: Viewport = { themeColor: "#181a1e", viewportFit: "cover" 
 
 export default async function AdminLayout({ children, panneau }: { children: React.ReactNode; panneau: React.ReactNode }) {
   await requireAdmin();
-  const garage = (await readGarage()) ?? null;
+  const garage = await readGarage();
   const [orders, appointments] = await Promise.all([
     db.order.count({ where: { OR: [{ status: "NOUVELLE" }, ORDER_TO_REFUND] } }),
-    db.appointment.count({ where: { status: "NOUVEAU", site: garage ?? undefined } }),
+    db.appointment.count({ where: { status: "NOUVEAU", site: garage } }),
   ]);
   const screen = (
     <>
@@ -28,11 +28,11 @@ export default async function AdminLayout({ children, panneau }: { children: Rea
     </>
   );
   return (
-    <div data-site="ADMIN" className="admin-shell">
+    <div data-site="ADMIN" data-garage={garage} className="admin-shell">
       <NoticeProvider>
         <div className="admin-rail">
           <GarageSwitch garage={garage} />
-          <CommandPalette />
+          <CommandPalette garage={garage} />
           <Clock />
           <AdminNav garage={garage} counts={{ orders, appointments }} />
         </div>

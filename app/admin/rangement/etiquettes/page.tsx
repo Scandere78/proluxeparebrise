@@ -5,6 +5,7 @@ import { ConfirmButton } from "@/components/admin/confirm-button";
 import { Empty } from "@/components/admin/list-parts";
 import { CabinetForm } from "@/components/admin/storage/cabinet-form";
 import { PrintButton } from "@/components/admin/storage/print-button";
+import { readShop } from "@/lib/admin/garage";
 import { requireAdmin } from "@/lib/auth";
 import { ean13Modules, spotBarcode, spotCode } from "@/lib/barcode";
 import { readCabinets } from "@/lib/storage";
@@ -23,7 +24,8 @@ function Bars({ code }: { code: string }) {
 
 export default async function LabelsPage() {
   await requireAdmin();
-  const cabinets = await readCabinets();
+  const garage = await readShop();
+  const cabinets = await readCabinets(garage);
 
   return (
     <>
@@ -35,7 +37,7 @@ export default async function LabelsPage() {
           <h1 className="title title-lg mr-auto">Armoires et étiquettes</h1>
           {cabinets.length > 0 && <PrintButton />}
         </div>
-        <CabinetForm />
+        <CabinetForm site={garage} />
         <p className="mb-10 mt-3 max-w-prose text-dim">Pour agrandir une armoire, redonnez son nom avec le nouveau nombre d&apos;étagères.</p>
       </div>
       {cabinets.length === 0 && <Empty>Aucune armoire pour l&apos;instant.</Empty>}
@@ -49,7 +51,7 @@ export default async function LabelsPage() {
                 label="Retirer cette armoire"
                 title={`Retirer l'armoire ${name} ?`}
                 text={`${parts ? `Les pièces rangées dedans (${parts}) restent dans vos produits, mais n'auront plus de place. ` : ""}Ses étiquettes déjà collées ne marcheront plus.`}
-                action={deleteCabinet.bind(null, name)}
+                action={deleteCabinet.bind(null, garage, name)}
               />
             </div>
             <ul className="labels">

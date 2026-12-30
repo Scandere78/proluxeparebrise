@@ -19,7 +19,7 @@ const LINKS = [
 export type AdminLink = (typeof LINKS)[number];
 
 const isFor = (link: AdminLink, garage: Site) => !("shop" in link) || (link.shop as readonly Site[]).includes(garage);
-export const adminLinks = (garage: Site | null | undefined) => LINKS.filter((link) => !garage || isFor(link, garage));
+export const adminLinks = (garage: Site) => LINKS.filter((link) => isFor(link, garage));
 /** L'appli à laquelle appartient un écran. Une demande de rendez-vous fait partie du calendrier. */
 export function appOf(path: string): AdminLink {
   const place = path.startsWith("/admin/rendez-vous") ? "/admin/calendrier" : path;

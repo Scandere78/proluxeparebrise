@@ -4,6 +4,9 @@ import { BarcodeDetector, prepareZXingModule, ZXING_WASM_SHA256 } from "barcode-
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth", () => ({ requireAdmin: async () => ({ id: "atelier" }) }));
+/** Le garage ouvert dans le navigateur. */
+const garage = vi.hoisted(() => ({ open: "CENTRALE" as "CENTRALE" | "PIECES" }));
+vi.mock("@/lib/admin/garage", () => ({ readGarage: async () => garage.open }));
 vi.mock("next/cache", async (original) => ({ ...(await original<object>()), revalidatePath: () => {}, revalidateTag: () => {} }));
 
 import { addCabinet, addPart, deleteCabinet, linkBarcode, moveOne, openPart, placePart, scan } from "@/app/actions/admin-storage";
@@ -78,13 +81,13 @@ describe("rangement", () => {
   let categoryId = "";
   const part = (data: object = {}) =>
     db.product.create({ data: { slug: crypto.randomUUID(), name: "Filtre à huile", brand: "Mahle", reference: "OC 90", priceCents: 900, stock: 2, categoryId, ...data } });
-  const spotAt = (cabinet: string, shelf: number) => db.storageSpot.findUniqueOrThrow({ where: { cabinet_shelf: { cabinet, shelf } } });
+  const spotAt = (cabinet: string, shelf: number) => db.storageSpot.findUniqueOrThrow({ where: { site_cabinet_shelf: { site: garage.open, cabinet, shelf } } });
 
   beforeEach(async () => {
     await db.product.deleteMany();
     await db.storageSpot.deleteMany();
     categoryId = (await db.category.upsert({ where: { slug: "filtres" }, update: {}, create: { name: "Filtres", slug: "filtres" } })).id;
-    await addCabinet(form({ cabinet: "a", shelves: "3" }));
+    await addCabinet(form({ site: garage.open, cabinet: "a", shelves: "3" }));
   });
   afterAll(async () => {
     await db.product.deleteMany();
@@ -95,11 +98,11 @@ describe("rangement", () => {
 
   it("agrandit une armoire sans changer les étiquettes déjà collées", async () => {
     const before = (await spotAt("A", 1)).number;
-    expect(await addCabinet(form({ cabinet: "A", shelves: "5" }))).toMatchObject({ ok: true, message: expect.stringContaining("2 étagères") });
+    expect(await addCabinet(form({ site: garage.open, cabinet: "A", shelves: "5" }))).toMatchObject({ ok: true, message: expect.stringContaining("2 étagères") });
     expect((await spotAt("A", 1)).number).toBe(before);
-    expect((await addCabinet(form({ cabinet: "A", shelves: "5" }))).ok).toBe(false);
-    for (const cabinet of ["A1", "", "É"]) expect((await addCabinet(form({ cabinet, shelves: "2" }))).errors).toHaveProperty("cabinet");
-    expect((await addCabinet(form({ cabinet: "B", shelves: "41" }))).errors).toHaveProperty("shelves");
+    expect((await addCabinet(form({ site: garage.open, cabinet: "A", shelves: "5" }))).ok).toBe(false);
+    for (const cabinet of ["A1", "", "É"]) expect((await addCabinet(form({ site: garage.open, cabinet, shelves: "2" }))).errors).toHaveProperty("cabinet");
+    expect((await addCabinet(form({ site: garage.open, cabinet: "B", shelves: "41" }))).errors).toHaveProperty("shelves");
   });
 
   it("retrouve une pièce par son code, sa référence écrite autrement ou ses mots, avec sa place", async () => {
@@ -111,6 +114,22 @@ describe("rangement", () => {
     }
     expect(await scan("huile mahle", false)).toMatchObject({ kind: "parts", parts: [{ id }] });
     for (const typed of [spotBarcode(number), "a2", "A 2"]) expect(await scan(typed, false), typed).toMatchObject({ kind: "spot", parts: [{ id }] });
+  });
+
+  it("chaque garage a son armoire A, et n'y range pas l'article de l'autre", async () => {
+    const { id } = await part();
+    garage.open = "PIECES";
+    try {
+      expect(await addCabinet(form({ site: garage.open, cabinet: "A", shelves: "2" }))).toMatchObject({ ok: true });
+      const { id: theirs } = await spotAt("A", 1);
+      expect(await placePart(id, theirs, null)).toMatchObject({ ok: false, message: expect.stringContaining("Pièces") });
+      expect(await scan("a1", false)).toMatchObject({ kind: "spot", spot: { id: theirs } });
+      expect(await scan("huile mahle", false)).toMatchObject({ kind: "unknown" });
+      await deleteCabinet(garage.open, "A");
+      expect(await db.storageSpot.count({ where: { cabinet: "A" } })).toBe(3);
+    } finally {
+      garage.open = "CENTRALE";
+    }
   });
 
   it("une référence passe avant une étagère du même nom, sauf quand une pièce attend sa place", async () => {
@@ -209,7 +228,7 @@ describe("rangement", () => {
   it("retirer une armoire garde les pièces", async () => {
     const { id } = await part();
     await placePart(id, (await spotAt("A", 1)).id, null);
-    await deleteCabinet("A");
+    await deleteCabinet(garage.open, "A");
     expect(await db.product.findUniqueOrThrow({ where: { id } })).toMatchObject({ spotId: null });
   });
 });

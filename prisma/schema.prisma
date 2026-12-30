@@ -135,13 +135,25 @@ model ScanBatch {
 /// Une étagère d'armoire. Son étiquette porte `number`, elle reste donc bonne quoi qu'on y range.
 model StorageSpot {
   id        String    @id @default(cuid())
+  /// Le garage à qui est l'armoire : chacun peut avoir son armoire A.
+  site      Site      @default(PIECES)
   number    Int       @unique @default(autoincrement())
   cabinet   String
   shelf     Int
   products  Product[]
+  photo     ShelfPhoto?
   createdAt DateTime  @default(now())
 
-  @@unique([cabinet, shelf])
+  @@unique([site, cabinet, shelf])
+}
+
+/// La dernière photo d'une étagère. Une nouvelle photo change d'identifiant : le navigateur ne montre jamais l'ancienne.
+model ShelfPhoto {
+  id      String      @id @default(cuid())
+  spotId  String      @unique
+  spot    StorageSpot @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  data    Bytes
+  takenAt DateTime    @default(now())
 }
 
 /// Photos en base, déjà réduites en WebP : aucun stockage externe à ouvrir,

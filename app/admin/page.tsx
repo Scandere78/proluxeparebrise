@@ -13,7 +13,7 @@ import { requireAdmin } from "@/lib/auth";
 export default async function HomePage() {
   await requireAdmin();
   after(purgeOldCustomers);
-  const garage = (await readGarage()) ?? null;
+  const garage = await readGarage();
   const counts = await readCounts(garage);
   return (
     <>

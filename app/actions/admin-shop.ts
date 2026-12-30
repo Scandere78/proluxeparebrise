@@ -18,20 +18,16 @@ import { normalizePlate, siteSchema } from "@/lib/validation";
 
 const YEAR = 60 * 60 * 24 * 365;
 
-/** Les deux garages, ou un seul : le choix suit la personne d'un écran à l'autre. */
-export async function chooseGarage(site: string | null) {
+/** Le garage ouvert suit la personne d'un écran à l'autre. */
+export async function chooseGarage(site: string) {
   await requireAdmin();
-  const store = await cookies();
-  if (!site) store.delete(GARAGE_COOKIE);
-  else {
-    store.set(GARAGE_COOKIE, siteSchema.parse(site), {
-      path: "/",
-      maxAge: YEAR,
-      sameSite: "lax",
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-    });
-  }
+  (await cookies()).set(GARAGE_COOKIE, siteSchema.parse(site), {
+    path: "/",
+    maxAge: YEAR,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
   refresh();
 }
 

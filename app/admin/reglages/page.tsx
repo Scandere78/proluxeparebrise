@@ -16,19 +16,19 @@ import { isMailReady } from "@/lib/mail";
 import { getSettings } from "@/lib/settings";
 import { SITE_KEYS, SITES } from "@/lib/sites";
 import { SITE_LABEL } from "@/lib/admin/labels";
-import { TO_SORT } from "@/lib/unnamed";
+import { TO_SORT, TYRES_TO_SORT } from "@/lib/unnamed";
 import { siteSchema } from "@/lib/validation";
 
 type Props = { searchParams: Promise<{ site?: string }> };
 
 export default async function SettingsPage({ searchParams }: Props) {
   await requireAdmin();
-  const site = siteSchema.safeParse((await searchParams).site).data ?? (await readGarage()) ?? "PROLUXE";
+  const site = siteSchema.safeParse((await searchParams).site).data ?? (await readGarage());
   const [settings, issuer, shops] = await Promise.all([
     getSettings(site),
     db.issuer.findUnique({ where: { site } }),
     // Le pare-brise n'a pas de rayon.
-    site === "PROLUXE" ? [] : db.category.findMany({ where: { slug: { not: TO_SORT.slug } }, select: { id: true, name: true, site: true, _count: { select: { products: true } } } }),
+    site === "PROLUXE" ? [] : db.category.findMany({ where: { slug: { notIn: [TO_SORT.slug, TYRES_TO_SORT.slug] } }, select: { id: true, name: true, site: true, _count: { select: { products: true } } } }),
   ]);
 
   return (

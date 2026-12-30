@@ -5,7 +5,7 @@ import { StoragePad } from "@/components/admin/storage/storage-pad";
 import { isAiReady } from "@/lib/ai";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { readGarage } from "@/lib/admin/garage";
+import { readShop } from "@/lib/admin/garage";
 import { readCabinets, readPart, readQueue } from "@/lib/storage";
 
 export const metadata: Metadata = { title: "Rangement" };
@@ -15,10 +15,11 @@ type Props = { searchParams: Promise<{ piece?: string | string[] }> };
 export default async function StoragePage({ searchParams }: Props) {
   await requireAdmin();
   const { piece } = await searchParams;
+  const garage = await readShop();
   const [cabinets, categories, queue, start] = await Promise.all([
-    readCabinets(),
-    db.category.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }], select: { id: true, name: true, site: true } }),
-    readQueue(await readGarage()),
+    readCabinets(garage),
+    db.category.findMany({ where: { site: garage }, orderBy: [{ position: "asc" }, { name: "asc" }], select: { id: true, name: true, site: true } }),
+    readQueue(garage),
     typeof piece === "string" ? readPart(piece.slice(0, 40)) : null,
   ]);
 
@@ -44,7 +45,7 @@ export default async function StoragePage({ searchParams }: Props) {
           <p className="mb-6 max-w-prose text-lg">
             Donnez une lettre à chaque armoire et dites combien elle a d&apos;étagères. Vous imprimerez ensuite une étiquette à coller sur chacune.
           </p>
-          <CabinetForm />
+          <CabinetForm site={garage} />
         </>
       )}
     </>

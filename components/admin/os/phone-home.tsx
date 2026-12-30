@@ -18,7 +18,7 @@ const CARS_SHOWN = 3;
 const DOCK: AdminLink["icon"][] = ["workshop", "calendar", "scan", "invoices", "stock"];
 const DOCK_SIZE = 4;
 
-export async function PhoneHome({ garage, counts }: { garage: Site | null; counts: Counts }) {
+export async function PhoneHome({ garage, counts }: { garage: Site; counts: Counts }) {
   const week = await readWeek(garage);
   const today = week.carsOn(week.today);
   const next = today.filter(({ status }) => status === "CONFIRME");
@@ -84,9 +84,13 @@ export async function PhoneHome({ garage, counts }: { garage: Site | null; count
           })}
         </nav>
         <div className="tile-actions">
-          <Link href="/admin/rendez-vous/nouveau" scroll={false}>
-            Ajouter une voiture
-          </Link>
+          {garage === "PIECES" ? (
+            <Link href="/admin/rangement/scan">Scanner une étagère</Link>
+          ) : (
+            <Link href="/admin/rendez-vous/nouveau" scroll={false}>
+              Ajouter une voiture
+            </Link>
+          )}
           {counts.requests > 0 && (
             <Link href="/admin/rendez-vous?statut=NOUVEAU" data-waiting>
               {counts.requests} à rappeler
@@ -99,7 +103,7 @@ export async function PhoneHome({ garage, counts }: { garage: Site | null; count
         {apps.filter((app) => !dock.includes(app)).map(show)}
       </nav>
       <p className="tiles-end">
-        <Link href={SITES[garage ?? "PROLUXE"].home}>Voir le site</Link>
+        <Link href={SITES[garage].home}>Voir le site</Link>
         <SignOut />
       </p>
       <nav aria-label="Au quotidien" className="phone-dock">

@@ -44,6 +44,28 @@ describe("compter une étagère", () => {
   it("garde une boîte inconnue avec sa place, hors boutique", async () => {
     expect(await scan(a1, BOSCH, 1)).toMatchObject({ kind: "here", part: { name: UNNAMED, barcode: BOSCH, stock: 1, published: false, spot: { id: a1 } } });
   });
+  it("chez les pneus, une étiquette inconnue va dans le rayon des pneus à classer", async () => {
+    const { id } = await db.storageSpot.create({ data: { site: "CENTRALE", cabinet: "COMPTE", shelf: 1 } });
+    await scan(id, BOSCH, 1);
+    expect(await db.product.findUnique({ where: { barcode: BOSCH }, select: { category: { select: { slug: true, site: true } } } })).toEqual({ category: { slug: "pneus-a-classer", site: "CENTRALE" } });
+    expect(await scan(a1, BOSCH, 1)).toMatchObject({ kind: "refused" });
+  });
+  it("deux photos de la même étagère voient les mêmes boîtes", async () => {
+    const seen = (quantity: number) => countPart(a1, BOSCH, { id: crypto.randomUUID(), quantity, day, photo: true });
+    await seen(3);
+    expect(await seen(3)).toMatchObject({ part: { stock: 3 }, counted: 3 });
+    expect(await seen(4)).toMatchObject({ part: { stock: 4 }, counted: 4 });
+    expect(await scan(a1, BOSCH, 1)).toMatchObject({ part: { stock: 5 }, counted: 5 });
+  });
+  it("ne réunit jamais deux fiches de garages différents", async () => {
+    const tyres = await db.category.upsert({ where: { slug: "pneus-compte" }, update: {}, create: { slug: "pneus-compte", name: "Pneus du compte", site: "CENTRALE" } });
+    const { id: twinId } = await listed({ reference: "OC 90", categoryId: tyres.id });
+    const { part } = (await scan(a1, BOSCH, 1)) as { part: { id: string } };
+    expect((await namePart(part.id, { ...hint, reference: "OC 90" })).twin).toBeNull();
+    expect(await joinPart(part.id, twinId)).toMatchObject({ ok: false });
+    await db.product.deleteMany({ where: { id: twinId } });
+    await db.category.delete({ where: { id: tyres.id } });
+  });
   it("ne compte pas deux fois un envoi répété après une coupure", async () => {
     const id = crypto.randomUUID();
     await scan(a1, BOSCH, 2, id);

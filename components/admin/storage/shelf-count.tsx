@@ -1,12 +1,14 @@
 "use client";
 
-import { Camera, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { Camera, ChevronRight, Minus, Plus, ScanBarcode, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { dropCounted, joinPart, namePart } from "@/app/actions/admin-count";
 import { moveOne, openPart, placePart } from "@/app/actions/admin-storage";
 import { setPrice, type AdminResult } from "@/app/actions/admin";
+import type { SeenPart } from "@/app/api/piece/route";
 import { attempt } from "@/components/admin/attempt";
 import { useAnnounce } from "@/components/admin/notice";
 import { sendPhoto } from "@/components/admin/send-photo";
@@ -14,9 +16,10 @@ import { askPart } from "@/components/admin/storage/ask-part";
 import { beep } from "@/components/admin/storage/beep";
 import { Cabinets } from "@/components/admin/storage/cabinets";
 import { CameraScanner } from "@/components/admin/storage/camera-scanner";
+import { askShelf, readPhotoCodes, saveShelfPhoto } from "@/components/admin/storage/shelf-photo";
 import { useScannerKeys } from "@/components/admin/storage/use-scanner-keys";
-import { addScan, emptyLog, findLine, patchLine, pending, readLog, removeLine, sendScans, watchLog, type Line } from "@/lib/admin/scan-log";
-import { isProductBarcode, readCode, spotCode, spotNumber } from "@/lib/barcode";
+import { addScan, addSeen, emptyLog, findLine, patchLine, pending, readLog, removeLine, sendScans, watchLog, type Line } from "@/lib/admin/scan-log";
+import { compact, isProductBarcode, readCode, spotCode, spotNumber } from "@/lib/barcode";
 import { formatEuros, productLabel } from "@/lib/format";
 import type { Cabinet, Part } from "@/lib/storage";
 import { UNNAMED } from "@/lib/unnamed";
@@ -36,18 +39,22 @@ async function writeHint({ spotId, code, part, hint }: Line) {
   patchLine(spotId, code, { asked: true, hint: undefined, prices: hint.prices, part: named.part ?? part, twin: named.twin ?? undefined });
 }
 
-type Props = { cabinets: Cabinet[]; canSearch: boolean };
+/** `open` : l'étagère touchée sur le tableau de bord. */
+type Props = { cabinets: Cabinet[]; canSearch: boolean; open?: number };
 type Shelf = Cabinet["shelves"][number] & { cabinet: string };
-type Aim = { spotId: string; code: string; part: Part } | "label";
+type Aim = { spotId: string; code: string; part: Part } | "label" | "shelf";
 
 /** Une étagère ouverte, puis ses boîtes scannées l'une après l'autre. Rien à valider : chaque scan est gardé. */
-export function ShelfCount({ cabinets, canSearch }: Props) {
+export function ShelfCount({ cabinets, canSearch, open }: Props) {
   const lines = useSyncExternalStore(watchLog, readLog, emptyLog);
   const shelves: Shelf[] = cabinets.flatMap(({ name, shelves }) => shelves.map((shelf) => ({ ...shelf, cabinet: name })));
-  const [spotId, setSpotId] = useState<string | null>(null);
+  const [spotId, setSpotId] = useState<string | null>(() => shelves.find(({ number }) => number === open)?.id ?? null);
   const [camera, setCamera] = useState(false);
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState("");
+  /** Lus par l'IA sur la photo, sans code-barres : une personne confirme chacun. */
+  const [seen, setSeen] = useState<{ spotId: string; parts: SeenPart[] } | null>(null);
+  const router = useRouter();
   const field = useRef<HTMLInputElement>(null);
   const photo = useRef<HTMLInputElement>(null);
   const aim = useRef<{ target: Aim; resume: boolean } | null>(null);
@@ -121,7 +128,7 @@ export function ShelfCount({ cabinets, canSearch }: Props) {
     if (label !== null) {
       const scanned = shelves.find(({ number }) => number === label);
       beep(scanned ? "shelf" : "no");
-      return scanned ? openShelf(scanned.id) : announce({ ok: false, message: "Cette étiquette n'est plus dans vos armoires." });
+      return scanned ? openShelf(scanned.id) : announce({ ok: false, message: "Cette étiquette n'est pas dans les armoires de ce garage." });
     }
     if (!spotId) {
       beep("no");
@@ -210,6 +217,7 @@ export function ShelfCount({ cabinets, canSearch }: Props) {
     aim.current = null;
     if (shot?.resume) setCamera(true);
     if (!shot || !file) return;
+    if (shot.target === "shelf") return readShelf(file);
     if (shot.target !== "label") return attach(shot.target, file);
     if (!spotId) return;
     // Pas de code-barres : la référence lue sur l'étiquette sert de code.
@@ -231,7 +239,56 @@ export function ShelfCount({ cabinets, canSearch }: Props) {
     if (!line.part.images.length) await attach({ spotId, code, part: line.part }, file);
   }
 
-  async function attach({ spotId, code, part }: Exclude<Aim, "label">, file: File) {
+  /** Une photo de l'étagère : chaque code-barres lu dessus compte comme un scan, et la photo reste sur l'étagère. */
+  async function readShelf(file: File) {
+    setBusy("shelf");
+    setSeen(null);
+    try {
+      const { boxes, labels } = await readPhotoCodes(file).catch(() => {
+        throw new Error("Cette photo est illisible. Reprenez-la.");
+      });
+      const labelled = shelves.filter(({ number }) => labels.includes(number));
+      if (labelled.length > 1) throw new Error("Plusieurs étagères sur la photo. Prenez-les une par une, de plus près.");
+      if (labels.length && !labelled.length) throw new Error("L'étiquette sur la photo n'est pas à ce garage. Changez de garage, puis reprenez la photo.");
+      const target = labelled[0] ?? shelf;
+      if (!target) throw new Error("Touchez d'abord l'étagère, ou cadrez aussi son étiquette.");
+      if (target.id !== spotId) openShelf(target.id);
+      // Une photo reprise, ou des boîtes déjà scannées : elles ne comptent pas deux fois.
+      const added = [...boxes].reduce((sum, [code, count]) => sum + addSeen(target.id, code, count), 0);
+      if (boxes.size) beep("yes");
+      const [sent] = await Promise.all([sendScans(), saveShelfPhoto(target.id, file)]);
+      setOffline(!sent);
+      router.refresh();
+      const total = [...boxes.values()].reduce((sum, count) => sum + count, 0);
+      const read = `${total} ${total > 1 ? "codes-barres lus" : "code-barres lu"}, ${added ? `${added} ${added > 1 ? "boîtes ajoutées" : "boîte ajoutée"}` : "tout était déjà compté"}`;
+      announce({
+        ok: true,
+        message: `Photo gardée en ${spotCode(target)}. ${total ? read : "Aucun code-barres lisible"}.`,
+      });
+      if (!canSearch) return;
+      const parts = await askShelf(file);
+      const counts = readLog().filter((line) => line.spotId === target.id);
+      const isCounted = ({ reference, known }: SeenPart) =>
+        counts.some(({ code, part }) => (known && part?.id === known.id) || [code, part?.reference ?? ""].some((one) => compact(one) === compact(reference)));
+      setSeen({ spotId: target.id, parts: parts.filter((part) => !isCounted(part)) });
+    } catch (error) {
+      announce({ ok: false, message: error instanceof Error ? error.message : "La photo n'a pas pu être lue." });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  function keep(part: SeenPart) {
+    if (!seen) return;
+    const code = readCode(part.known?.barcode ?? part.known?.reference ?? part.reference);
+    addScan(seen.spotId, code);
+    if (!part.known) patchLine(seen.spotId, code, { hint: { name: part.name, brand: part.brand, reference: part.reference, prices: [] } });
+    setSeen({ ...seen, parts: seen.parts.filter((other) => other !== part) });
+    beep("yes");
+    flush();
+  }
+
+  async function attach({ spotId, code, part }: Exclude<Aim, string>, file: File) {
     setBusy(code);
     try {
       await sendPhoto(part.id, file);
@@ -287,10 +344,14 @@ export function ShelfCount({ cabinets, canSearch }: Props) {
             }}
             className="btn btn-action w-full"
           >
-            <Camera aria-hidden className="size-5" />
-            Ouvrir le lecteur
+            <ScanBarcode aria-hidden className="size-5" />
+            Scanner boîte par boîte
           </button>
         )}
+        <button type="button" disabled={busy === "shelf"} onClick={() => shoot("shelf")} className="btn btn-line w-full">
+          <Camera aria-hidden className="size-5" />
+          {busy === "shelf" ? "Lecture de la photo" : shelf?.photo ? "Reprendre l'étagère en photo" : "Prendre l'étagère en photo"}
+        </button>
         <form onSubmit={submit} className="flex gap-2">
           <input ref={field} aria-label="Code-barres ou référence" placeholder="Code ou référence" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={80} className="field min-w-0" />
           <button type="submit" className="btn btn-line">
@@ -323,11 +384,40 @@ export function ShelfCount({ cabinets, canSearch }: Props) {
 
       {!shelf ? (
         <Cabinets cabinets={cabinets} placing={false} onOpen={(number) => openShelf(shelves.find((other) => other.number === number)!.id)} />
-      ) : here.length === 0 ? (
-        <p className="py-6 text-dim">
-          {shelf.parts ? `${shelf.parts} ${shelf.parts > 1 ? "références déjà rangées" : "référence déjà rangée"} ici. ` : ""}Scannez la première boîte.
-        </p>
       ) : (
+        <div className="count-list">
+        {shelf.photo && (
+          <a href={`/admin/etageres/${shelf.photo}`} target="_blank" rel="noreferrer" className="count-shot">
+            {/* Photo privée, déjà réduite : le service d'images de Next n'y a pas accès. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/admin/etageres/${shelf.photo}`} alt={`Étagère ${spotCode(shelf)}, voir la photo en grand`} />
+          </a>
+        )}
+        {seen?.spotId === shelf.id && seen.parts.length > 0 && (
+          <section aria-label="Vu sur la photo" className="count-seen">
+            <h2 className="font-bold">Lu sans code-barres, à confirmer</h2>
+            <ul>
+              {seen.parts.map((part) => (
+                <li key={part.reference}>
+                  <p className="min-w-0">
+                    <b className="block truncate">{part.known ? productLabel(part.known) : [part.brand, part.name].filter(Boolean).join(" ") || UNNAMED}</b>
+                    <span className="text-dim">
+                      {part.reference}, {part.known ? "déjà dans vos produits" : "nouveau"}
+                    </span>
+                  </p>
+                  <button type="button" onClick={() => keep(part)} aria-label={`Ajouter ${part.reference}`} className="act">
+                    Ajouter
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {here.length === 0 && (
+          <p className="count-none">
+            {shelf.parts ? `${shelf.parts} ${shelf.parts > 1 ? "références déjà rangées" : "référence déjà rangée"} ici. ` : ""}Scannez la première boîte, ou prenez l&apos;étagère en photo : ses codes-barres se lisent d&apos;un coup.
+          </p>
+        )}
         <ul className="count-lines">
           {here.map((line) => (
             <CountLine
@@ -344,6 +434,7 @@ export function ShelfCount({ cabinets, canSearch }: Props) {
             />
           ))}
         </ul>
+        </div>
       )}
     </div>
   );

@@ -11,8 +11,7 @@ import { requireAdmin } from "@/lib/auth";
 import { readCode, spotCode } from "@/lib/barcode";
 import { db } from "@/lib/db";
 import { formatEuros, tyreSize } from "@/lib/format";
-import { literal } from "@/lib/like";
-import { PART_TO_STORE } from "@/lib/storage";
+import { matchWords, PART_TO_STORE } from "@/lib/storage";
 import { READY_TO_SELL, TO_COMPLETE } from "@/lib/unnamed";
 import type { Prisma } from "@/lib/generated/prisma/client";
 
@@ -20,7 +19,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 const VIEWS = { ligne: "En ligne", masques: "Masqués", bas: "Stock bas", ranger: "À ranger" };
 /** Une pièce scannée passe par là avant la vente. Les pneus, eux, arrivent complets. */
-const PART_VIEWS = { completer: "À compléter", prets: "Prêts à vendre" };
+const PART_VIEWS = { completer: "À compléter", prix: "Sans prix", prets: "Prêts à vendre" };
 const VIEW_FILTER: Record<string, Prisma.ProductWhereInput> = {
   ligne: { published: true },
   masques: { published: false },
@@ -28,6 +27,7 @@ const VIEW_FILTER: Record<string, Prisma.ProductWhereInput> = {
   ranger: PART_TO_STORE,
   completer: TO_COMPLETE,
   prets: READY_TO_SELL,
+  prix: { priceCents: 0 },
 };
 const SORT: Record<string, (way: Prisma.SortOrder) => Prisma.ProductOrderByWithRelationInput[]> = {
   ref: (way) => [{ reference: { sort: way, nulls: "last" } }],
@@ -42,12 +42,11 @@ export default async function ProductsPage({ searchParams }: Props) {
   await requireAdmin();
   const params = readListParams(await searchParams);
   const site = await readGarage();
-  const contains = { contains: literal(params.q), mode: "insensitive" as const };
   const where: Prisma.ProductWhereInput = {
     AND: [
       VIEW_FILTER[params.statut] ?? {},
-      site ? { category: { site } } : {},
-      params.q ? { OR: [{ name: contains }, { brand: contains }, { reference: contains }, { barcode: readCode(params.q) }] } : {},
+      { category: { site } },
+      params.q ? { OR: [{ AND: matchWords(params.q) }, { barcode: readCode(params.q) }] } : {},
     ],
   };
   const sort = SORT[params.tri.replace("-", "")]?.(params.tri.startsWith("-") ? "desc" : "asc") ?? [{ updatedAt: "desc" }];

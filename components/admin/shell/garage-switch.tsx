@@ -11,8 +11,8 @@ import { isAway } from "@/lib/admin/nav";
 import type { Site } from "@/lib/generated/prisma/enums";
 import { SITE_KEYS, SITES } from "@/lib/sites";
 
-/** Un logo filtre tout le back-office sur son site. Le toucher de nouveau les remet tous. */
-export function GarageSwitch({ garage }: { garage: Site | null }) {
+/** Trois garages, trois tableaux de bord : un logo ouvre le sien. */
+export function GarageSwitch({ garage }: { garage: Site }) {
   const [shown, show] = useOptimistic(garage);
   const [, startTransition] = useTransition();
   const announce = useAnnounce();
@@ -20,25 +20,25 @@ export function GarageSwitch({ garage }: { garage: Site | null }) {
   const path = usePathname();
 
   function choose(site: Site) {
-    const next = shown === site ? null : site;
+    if (site === shown) return;
     startTransition(async () => {
-      show(next);
-      const failed = await attempt(() => chooseGarage(next));
+      show(site);
+      const failed = await attempt(() => chooseGarage(site));
       if (failed) return announce(failed);
-      if (next && isAway(path, next)) router.push("/admin");
+      if (isAway(path, site)) router.push("/admin");
     });
   }
 
   return (
-    <div role="group" aria-label="Site affiché" className="rail-garages">
+    <div role="group" aria-label="Garage ouvert" className="rail-garages">
       {SITE_KEYS.map((site) => (
         <button
           key={site}
           type="button"
           aria-pressed={shown === site}
-          data-off={shown !== null && shown !== site ? "" : undefined}
-          title={shown === site ? "Tout afficher" : `N'afficher que ${SITES[site].name}`}
-          aria-label={`N'afficher que ${SITES[site].name}`}
+          data-off={shown !== site ? "" : undefined}
+          title={SITES[site].name}
+          aria-label={SITES[site].name}
           onClick={() => choose(site)}
         >
           <span className="rail-tile">

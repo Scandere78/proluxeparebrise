@@ -2,23 +2,25 @@
 
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { adminLinks } from "@/lib/admin/nav";
 import type { SearchHit } from "@/lib/admin/search";
+import type { Site } from "@/lib/generated/prisma/enums";
+import { SITES } from "@/lib/sites";
 
 type Item = { group: string; title: string; detail?: string; shortcut?: string; href?: string; run?: () => void };
 
 const NEW_APPOINTMENT = "/admin/rendez-vous/nouveau";
 const NEW_INVOICE = "/admin/factures/nouvelle";
 
-const COMMANDS: Item[] = [
+const commandsOf = (garage: Site): Item[] => [
   { group: "Créer", title: "Ajouter une voiture", shortcut: "N", href: NEW_APPOINTMENT },
   { group: "Créer", title: "Nouvelle facture", shortcut: "F", href: NEW_INVOICE },
   { group: "Créer", title: "Nouveau client", href: "/admin/clients/nouveau" },
   { group: "Créer", title: "Nouveau produit", href: "/admin/produits/nouveau" },
-  ...adminLinks(null).map(({ href, label }) => ({ group: "Aller à", title: label, href })),
-  { group: "Session", title: "Voir le site", href: "/" },
+  ...adminLinks(garage).map(({ href, label }) => ({ group: "Aller à", title: label, href })),
+  { group: "Session", title: "Voir le site", href: SITES[garage].home },
   {
     group: "Session",
     title: "Se déconnecter",
@@ -39,7 +41,8 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
 /** Ctrl K : retrouver une voiture, un client ou une facture, ou lancer une action, sans la souris. */
-export function CommandPalette() {
+export function CommandPalette({ garage }: { garage: Site }) {
+  const commands = useMemo(() => commandsOf(garage), [garage]);
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -51,9 +54,9 @@ export function CommandPalette() {
   const listId = useId();
 
   const words = plain(query.trim());
-  const items: Item[] = [...COMMANDS.filter(({ title }) => plain(title).includes(words)).slice(0, words ? 4 : undefined), ...hits];
+  const items: Item[] = [...commands.filter(({ title }) => plain(title).includes(words)).slice(0, words ? 4 : undefined), ...hits];
   // Ce qu'on a trouvé passe devant les commandes, sauf quand rien n'est tapé.
-  if (words) items.sort((a, b) => Number(COMMANDS.includes(a)) - Number(COMMANDS.includes(b)));
+  if (words) items.sort((a, b) => Number(commands.includes(a)) - Number(commands.includes(b)));
 
   function open() {
     if (dialog.current?.open) return;

@@ -60,7 +60,7 @@ async function readDefaults(get: (name: string) => string): Promise<InvoiceDefau
     }
   }
   const customer = get("client") ? await db.customer.findUnique({ where: { id: get("client") } }) : null;
-  return { ...blank, ...buyer(customer), site: siteSchema.safeParse(get("garage")).data ?? (await readGarage()) ?? "PROLUXE" };
+  return { ...blank, ...buyer(customer), site: siteSchema.safeParse(get("garage")).data ?? (await readGarage()) };
 }
 
 export default async function NewInvoicePage({ searchParams }: Props) {
@@ -69,7 +69,7 @@ export default async function NewInvoicePage({ searchParams }: Props) {
   const get = (name: string) => (typeof params[name] === "string" ? params[name] : "");
   // Le site s'écrit dans l'adresse : en changer ailleurs ne vide pas une facture commencée.
   if (!get("garage") && !get("commande")) {
-    const query = new URLSearchParams({ garage: (await readGarage()) ?? "PROLUXE" });
+    const query = new URLSearchParams({ garage: await readGarage() });
     if (get("client")) query.set("client", get("client"));
     redirect(`/admin/factures/nouvelle?${query}`);
   }

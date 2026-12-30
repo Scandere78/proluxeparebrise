@@ -230,7 +230,8 @@ async function addCar(step: Step, context: Context): Promise<Part> {
       job: { do: "add", fields: { site, service, name, phone, email, vehicle, plate, scheduledAt: at, durationMin: String(durationMin), adminNote: "", start: isHere ? "oui" : "" } },
     };
   };
-  const site = garage ?? step.garage;
+  // « les pneus de Mme Roy » dit au tableau de Proluxe : le garage nommé passe devant celui qui est ouvert.
+  const site = step.garage || garage;
   if (site) return { kind: "act", proposal: build(site) };
   return { kind: "choose", text: "Pour quel site ?", choices: SITE_KEYS.map((one) => ({ label: SITE_LABEL[one], detail: "", proposal: build(one) })) };
 }
@@ -269,7 +270,7 @@ async function invoice(step: Step, context: Context): Promise<Part> {
   const isOtherWork = (service: string) => !hasWork(service, work) || (step.service.trim() !== "" && !searchWords(step.service).some((word) => word.length > 3 && isSaid(word, service)));
   const hasPayment = /\b(pay|regl|encaiss|carte|cb|cheque|espece|liquide|virement)/.test(plain(last));
   const paymentMethod = saidPayment(step.method, last, saidNumbers(plain(last)));
-  const site = garage ?? step.garage;
+  const site = step.garage || garage;
   const form = {
     href: `/admin/factures/nouvelle${site ? `?garage=${site}` : ""}`,
     ...(isOnlyInvoice && { sentence: last }),
@@ -476,7 +477,7 @@ async function answer(step: Step, context: Context): Promise<Part> {
       return find(step, context);
     case "OPEN": {
       const wanted = words(step.who).map((word) => word.replace(/s$/, ""));
-      const link = adminLinks(garage).find(({ label }) => wanted.includes(plain(label).replace(/s$/, "")));
+      const link = adminLinks(garage ?? "PROLUXE").find(({ label }) => wanted.includes(plain(label).replace(/s$/, "")));
       return link ? { kind: "open", text: `J'ouvre ${link.label}.`, href: link.href } : find(step, context);
     }
     case "ADD_CAR":

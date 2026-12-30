@@ -23,7 +23,7 @@
     --hero: 0 112 196;
   }
 
-  /* Le back-office : du gris, du noir, et un seul vert pour ce qui se passe maintenant. Le garage se lit à son logo. */
+  /* Le back-office : des gris neutres et les deux couleurs prélevées sur le logo du garage ouvert. */
   [data-site="ADMIN"] {
     --ink: 24 26 30;
     --dim: 88 92 100;
@@ -32,9 +32,21 @@
     --brand: 24 26 30;
     --deep: 24 26 30;
     --ground: 229 231 234;
-    --live: 10 122 77;
+    --live: 201 45 40;
+    --touch: 23 109 170;
+    --tint: 23 109 170;
     --round: 10px;
     color: rgb(var(--ink));
+  }
+  [data-garage="CENTRALE"] {
+    --live: 5 110 166;
+    --touch: 214 20 32;
+    --tint: 5 130 190;
+  }
+  [data-garage="PIECES"] {
+    --live: 2 78 120;
+    --touch: 214 20 32;
+    --tint: 2 78 120;
   }
 
   html {
@@ -160,10 +172,10 @@
   }
 
   [data-site="ADMIN"] .btn-action {
-    @apply bg-ink text-white;
+    @apply bg-live text-white;
   }
   [data-site="ADMIN"] .btn-action:hover {
-    @apply bg-[#3a3d44];
+    background: color-mix(in srgb, rgb(var(--live)) 86%, black);
   }
   [data-site="ADMIN"] .link {
     text-decoration-color: rgb(var(--brand));
@@ -1057,10 +1069,9 @@ tr:hover .thumb {
   transition: opacity 150ms;
 }
 .rail-garages button[data-off] {
-  opacity: 0.5;
+  opacity: 0.75;
 }
 .rail-garages button[data-off] .rail-tile {
-  filter: grayscale(1);
   transform: scale(0.72);
 }
 .rail-garages button[data-off]:hover {
@@ -1078,7 +1089,7 @@ tr:hover .thumb {
 }
 .nav-count {
   @apply absolute grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums text-white;
-  background: rgb(var(--live));
+  background: rgb(var(--touch));
 }
 .loading-late {
   opacity: 0;
@@ -1101,7 +1112,8 @@ tr:hover .thumb {
   }
   /* La colonne a toujours sa largeur ouverte, on n'en montre que les icônes : rien ne bouge à l'écran quand elle s'ouvre. */
   .admin-rail {
-    @apply no-scrollbar sticky top-0 z-40 flex h-dvh flex-col gap-0.5 overflow-y-auto border-r border-line bg-[#eceef0] px-2 py-3 text-ink;
+    @apply no-scrollbar sticky top-0 z-40 flex h-dvh flex-col gap-0.5 overflow-y-auto border-r border-line px-2 py-3 text-ink;
+    background: color-mix(in srgb, rgb(var(--tint)) 15%, #f4f4f4);
     width: var(--open);
     clip-path: inset(0 calc(var(--open) - var(--closed)) 0 0);
     transition: clip-path 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1153,9 +1165,11 @@ tr:hover .thumb {
   .rail-garages button:active {
     @apply bg-black/10;
   }
-  .admin-nav a[aria-current],
+  .admin-nav a[aria-current] {
+    @apply bg-live font-bold text-white;
+  }
   .rail-garages button[aria-pressed="true"] {
-    @apply bg-black/[0.08] font-bold;
+    @apply bg-white font-bold;
   }
   .admin-rail :focus-visible {
     outline-color: rgb(var(--ink));
@@ -1416,7 +1430,7 @@ tr:hover .thumb {
   max-height: 9rem;
 }
 .ask-bar button {
-  @apply grid size-11 shrink-0 place-items-center rounded bg-ink text-white transition-[transform,opacity] active:scale-95 disabled:cursor-wait disabled:opacity-60;
+  @apply grid size-11 shrink-0 place-items-center rounded bg-live text-white transition-[transform,opacity] active:scale-95 disabled:cursor-wait disabled:opacity-60;
 }
 .ask-more {
   @apply flex gap-x-6 px-2 font-semibold text-dim md:px-5;
@@ -2333,6 +2347,9 @@ tr:hover .thumb {
 .cabinet button:focus-visible {
   outline-color: #fff;
 }
+.cabinet button img {
+  @apply h-9 w-14 rounded-sm object-cover;
+}
 .cabinet button b {
   @apply text-lg tabular-nums;
 }
@@ -2366,12 +2383,29 @@ tr:hover .thumb {
 .count-next {
   @apply flex min-h-14 shrink-0 items-center gap-1 bg-white pl-4 pr-2 text-xl font-bold tabular-nums text-ink active:bg-line;
 }
-.count-lines {
+.count-list {
   @apply border-line lg:border-l;
   margin-right: calc(var(--pad) * -1);
 }
+.count-shot {
+  @apply block border-b border-line bg-mist;
+}
+.count-shot img {
+  @apply h-36 w-full object-cover lg:h-52;
+}
+.count-none {
+  @apply py-5 text-dim;
+  padding-inline: var(--pad);
+}
+.count-seen {
+  @apply border-b border-line bg-mist py-3;
+  padding-inline: var(--pad);
+}
+.count-seen li {
+  @apply flex min-h-14 items-center justify-between gap-4 leading-snug;
+}
 @media (max-width: 1023px) {
-  .count-lines {
+  .count-list {
     @apply border-t;
     margin-left: calc(var(--pad) * -1);
   }
@@ -2468,8 +2502,8 @@ li[data-stop] .count-photo {
   display: none;
 }
 .app-icon {
-  --tile-1: #565d69;
-  --tile-2: #24282f;
+  --tile-1: color-mix(in srgb, rgb(var(--live)) 82%, white);
+  --tile-2: color-mix(in srgb, rgb(var(--live)) 78%, black);
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
 }
 .app-icon[data-icon="calendar"] {
@@ -2477,10 +2511,21 @@ li[data-stop] .count-photo {
   --tile-2: #eceef0;
 }
 .app-icon[data-icon="scan"] {
-  --tile-1: #18a06a;
-  --tile-2: #0a6b45;
+  --tile-1: color-mix(in srgb, rgb(var(--touch)) 86%, white);
+  --tile-2: color-mix(in srgb, rgb(var(--touch)) 84%, black);
+}
+/* Le même paysage, dans la teinte du garage. */
+.admin-shell {
+  --view: hue-rotate(36deg) saturate(1.5);
+}
+[data-garage="CENTRALE"] {
+  --view: hue-rotate(28deg) saturate(2.6);
+}
+[data-garage="PIECES"] {
+  --view: hue-rotate(34deg) saturate(2.2) brightness(0.8);
 }
 .wallpaper {
+  filter: var(--view);
   @apply pointer-events-none fixed inset-0 -z-10 size-full;
 }
 .admin-shell:has(.wallpaper) {
@@ -2504,7 +2549,7 @@ li[data-stop] .count-photo {
   @apply flex flex-col items-start justify-center pl-[clamp(0.875rem,4vw,1.25rem)] py-4 text-[1.0625rem] font-semibold leading-6 active:bg-mist;
 }
 .tile-day > :first-child {
-  color: rgb(var(--live));
+  color: rgb(var(--touch));
 }
 .tile-day b {
   @apply -ml-1 text-[clamp(4.5rem,23vw,5.5rem)] font-medium leading-none tracking-[-0.05em] tabular-nums;
@@ -2560,7 +2605,7 @@ li[data-stop] .count-photo {
 }
 .tile-actions a[data-waiting] {
   @apply text-white;
-  background: rgb(var(--live));
+  background: rgb(var(--touch));
 }
 .phone-apps,
 .phone-dock {
@@ -2658,14 +2703,15 @@ li[data-stop] .count-photo {
     display: none;
   }
   .admin-shell:has(.desk-home) {
-    background: #f4f5f6;
+    --floor: color-mix(in srgb, rgb(var(--tint)) 8%, #f8f8f8);
+    background: var(--floor);
   }
   .admin-main:has(> .desk-home) {
     @apply flex min-h-dvh flex-col bg-transparent pb-0 pt-0;
   }
   .admin-main:has(> .desk-home) > .ask {
     @apply mx-auto w-full max-w-[90rem] pb-3 pt-4;
-    background: linear-gradient(to top, #f4f5f6 85%, transparent);
+    background: linear-gradient(to top, var(--floor) 85%, transparent);
   }
   .admin-main:has(> .desk-home) > .ask .ask-bar {
     @apply rounded-2xl bg-white/80;
@@ -2678,11 +2724,16 @@ li[data-stop] .count-photo {
   .desk-home {
     @apply mx-auto grid w-full max-w-[90rem] flex-1 grid-cols-12 content-start gap-4 pb-0 pt-3.5;
   }
+  /* Sans champ à scanner, les blocs se partagent la hauteur de l'écran. */
+  .desk-home:not(:has(.widget-scan)) {
+    grid-template-rows: max-content;
+    align-content: stretch;
+  }
   .desk-home > header {
     @apply col-span-12 flex items-center gap-2.5;
   }
   .desk-home h1 {
-    @apply mr-auto text-[2rem] font-bold leading-tight tracking-[-0.03em] first-letter:uppercase;
+    @apply text-[1.625rem] font-bold leading-8 tracking-[-0.025em];
   }
   .desk-home > header .btn {
     @apply whitespace-nowrap;
@@ -2694,40 +2745,35 @@ li[data-stop] .count-photo {
     @apply flex min-w-0 flex-col rounded-[1.25rem] bg-white px-5 py-3.5;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.03);
   }
-  [data-widget="day"] {
-    @apply col-span-8;
+  /* Le globe des pneus, et la bande rouge « Pièces auto ». */
+  [data-garage="CENTRALE"] {
+    --bill: linear-gradient(170deg, #026499, #0678b0);
   }
-  [data-widget="money"] {
-    @apply col-span-4;
-  }
-  [data-widget="work"],
-  [data-widget="bills"],
-  [data-widget="stock"] {
-    @apply col-span-4;
-  }
-  [data-garage="PROLUXE"] [data-widget="bills"] {
-    @apply col-span-8;
-  }
-  /* Aux pièces, le stock passe devant les voitures. */
   [data-garage="PIECES"] {
-    & [data-widget="stock"] {
-      @apply order-1 col-span-8;
+    --bill: rgb(var(--touch));
+  }
+  /* L'argent porte la couleur du garage : un seul bloc plein par tableau. */
+  .widget[data-widget="money"] {
+    @apply text-white;
+    background: var(--bill, rgb(var(--live)));
+    & .text-dim,
+    & .text-live {
+      @apply text-white;
     }
-    & [data-widget="money"] {
-      @apply order-2;
+    & .stroke-dim {
+      stroke: #fff;
     }
-    & [data-widget="work"],
-    & [data-widget="bills"] {
-      @apply order-3;
+    & .bg-line {
+      @apply bg-white/20;
     }
-    & [data-widget="day"] {
-      @apply order-3 col-span-4;
+    & .bg-live {
+      @apply bg-white;
     }
-    & .widget-week {
-      display: none;
+    & .border-dashed {
+      @apply border-white/70;
     }
-    & .day-car .plate {
-      display: none;
+    & .ring-white {
+      --tw-ring-color: rgb(255 255 255 / 0.35);
     }
   }
   .widget-head {
@@ -2782,7 +2828,7 @@ li[data-stop] .count-photo {
     @apply mt-auto grid grid-cols-7 gap-1 pb-1.5 pt-3;
   }
   .widget-week a {
-    @apply grid justify-items-center rounded-xl bg-mist py-1.5 text-sm leading-5 text-dim transition-colors duration-100 hover:bg-line;
+    @apply grid justify-items-center rounded-xl bg-live/10 py-1.5 text-sm leading-5 text-dim transition-colors duration-100 hover:bg-live/20;
   }
   .widget-week b {
     @apply text-xl font-semibold leading-7 text-ink tabular-nums;
@@ -2795,10 +2841,11 @@ li[data-stop] .count-photo {
     background: rgb(var(--live));
   }
   .work-line {
-    @apply flex min-h-11 items-center justify-between gap-3 font-semibold;
+    @apply flex min-h-9 items-center justify-between gap-3 font-semibold;
   }
   .work-line b {
     @apply text-xl font-bold tabular-nums;
+    color: rgb(var(--touch));
   }
   .work-line[data-empty],
   .work-line[data-empty] b {
@@ -2814,10 +2861,95 @@ li[data-stop] .count-photo {
     @apply flex min-h-[3.375rem] items-center gap-3.5 py-1;
   }
   .part-line .thumb {
-    @apply shrink-0 rounded-lg;
+    @apply shrink-0 rounded-lg bg-live/10;
   }
-  .part-line a {
-    @apply min-w-0 flex-1 truncate text-sm leading-5 text-dim;
+  .part-line > a:not(.act) {
+    @apply min-w-0 flex-1 truncate py-1 text-sm leading-5 text-dim;
+  }
+  .part-line strong {
+    @apply shrink-0 font-bold tabular-nums;
+  }
+  .part-line .act {
+    @apply mx-0 shrink-0;
+  }
+  .loan-line {
+    @apply flex min-h-[3.375rem] items-center justify-between gap-3 py-1 text-sm leading-5 text-dim;
+  }
+  .loan-line > span:first-child {
+    @apply min-w-0;
+  }
+  .loan-line b {
+    @apply text-base leading-6;
+  }
+  .widget-list .link {
+    @apply mx-0 px-0;
+  }
+  /* Le champ attend la douchette : c'est le premier geste aux pneus et aux pièces. */
+  .widget-scan {
+    @apply py-0 pl-5 pr-2.5;
+  }
+  .widget-scan .desk-scan {
+    @apply border-0 px-0 py-2.5;
+  }
+  /* Les pneus : un pouce par colonne, ses tailles à côté. */
+  .tyres {
+    @apply grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-7 pb-1 pt-2;
+  }
+  .tyre-inches {
+    @apply flex min-h-[13rem] items-stretch gap-1.5;
+  }
+  .tyre-inches button {
+    @apply grid min-w-0 flex-1 rounded-lg px-1 py-2 text-dim transition-colors duration-100 hover:bg-mist active:bg-line;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .tyre-inches b {
+    @apply font-semibold tabular-nums;
+  }
+  .tyre-inches i {
+    @apply mx-auto my-1.5 w-full max-w-9 self-end rounded-md bg-live/25;
+    height: max(4px, calc((100% - 0.75rem) * var(--share)));
+    transition: background-color 150ms;
+  }
+  .tyre-inches button[aria-pressed="true"] {
+    @apply font-bold text-ink;
+  }
+  .tyre-inches button[aria-pressed="true"] i {
+    background: rgb(var(--touch));
+  }
+  .tyre-sizes {
+    @apply max-h-[15rem] overflow-y-auto;
+    scrollbar-width: none;
+  }
+  .tyre-sizes li {
+    @apply grid min-h-11 grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-3 font-semibold tabular-nums;
+  }
+  .tyre-sizes li + li {
+    @apply border-t border-line;
+  }
+  .tyre-sizes li > .text-dim {
+    @apply text-sm font-normal;
+  }
+  /* Les pièces : chaque étagère, telle qu'on l'a prise en photo. */
+  .shelf-grid {
+    @apply grid grid-cols-5 gap-x-3 gap-y-2.5 pb-1.5 pt-1.5;
+  }
+  .shelf-grid a {
+    @apply grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 text-sm text-dim;
+  }
+  .shelf-grid b {
+    @apply text-base font-bold tabular-nums text-ink;
+  }
+  .shelf-shot {
+    @apply col-span-2 mb-1 grid aspect-[2/1] place-items-center overflow-hidden rounded-xl bg-live/10 text-live transition-colors duration-100;
+  }
+  .shelf-shot img {
+    @apply size-full object-cover;
+  }
+  .shelf-grid a:hover .shelf-shot {
+    @apply bg-line;
+  }
+  .shelf-grid a:active .shelf-shot {
+    transform: scale(0.98);
   }
   .widget .chart {
     @apply flex h-full flex-col items-stretch p-0;
@@ -2844,7 +2976,7 @@ li[data-stop] .count-photo {
 @media (max-width: 1023px) {
   /* Les noms des applis se lisent en blanc sur le fond. */
   .wallpaper {
-    filter: brightness(0.72);
+    filter: var(--view) brightness(0.78);
   }
   .admin-main:has(> .tiles) {
     padding: 0.5rem 1rem 5.25rem;

@@ -1,9 +1,11 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
 
 /** Une boîte scannée avant qu'on sache ce qu'elle contient. */
-export const UNNAMED = "Pièce à nommer";
+export const UNNAMED = "À nommer";
 /** Le rayon des pièces scannées, en attendant leur vraie place dans la boutique. */
 export const TO_SORT = { slug: "a-classer", name: "À classer" };
+/** Le même, pour ce qui se scanne chez les pneus. */
+export const TYRES_TO_SORT = { slug: "pneus-a-classer", name: "Pneus à classer" };
 
 /** Il manque un nom, un prix ou un rayon pour la vendre. */
 export const TO_COMPLETE = {

@@ -7,9 +7,8 @@ import { PART_TO_STORE } from "@/lib/storage";
 export type Counts = Awaited<ReturnType<typeof readCounts>>;
 
 /** Ce qui attend le garage : pastilles du téléphone, liste « À faire » de l'ordinateur. */
-export async function readCounts(garage: Site | null) {
-  const site = garage ?? undefined;
-  const shop = { category: { site: garage && garage !== "PROLUXE" ? garage : undefined } };
+export async function readCounts(site: Site) {
+  const shop = { category: { site } };
   const [requests, orders, unpaid, toStore, low, newOrders, refunds] = await Promise.all([
     db.appointment.count({ where: { status: "NOUVEAU", site } }),
     db.order.count({ where: { OR: [{ status: "NOUVELLE" }, ORDER_TO_REFUND] } }),

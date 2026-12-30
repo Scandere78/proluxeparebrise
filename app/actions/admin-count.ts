@@ -13,7 +13,7 @@ import { READY_TO_SELL, UNNAMED } from "@/lib/unnamed";
 
 const idSchema = z.string().min(1).max(40);
 
-const batchSchema = z.object({ id: z.uuid(), quantity: z.number().int().min(1).max(999), day: z.iso.date() });
+const batchSchema = z.object({ id: z.uuid(), quantity: z.number().int().min(1).max(999), day: z.iso.date(), photo: z.boolean().optional() });
 
 export async function countPart(spotId: string, code: string, batch: z.input<typeof batchSchema>): Promise<Counted> {
   await requireAdmin();

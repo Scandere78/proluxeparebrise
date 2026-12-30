@@ -18,8 +18,9 @@ const config: Config = {
         sun: "#fff200",
         sky: "#ddeefd",
         hero: color("hero"),
-        // Le vert du back-office : ce qui se passe maintenant.
+        // Les deux couleurs du logo du garage ouvert : la principale, et celle qui attire l'œil.
         live: color("live"),
+        touch: color("touch"),
       },
       fontFamily: { sans: ["var(--font-text)", "system-ui", "sans-serif"] },
       // Le back-office met ces variables à zéro : tout y est à angle droit.

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Empty, Filters, PageHead, Pager, SearchBox, StatusTabs } from "@/components/admin/list-parts";
-import { GarageLogo } from "@/components/admin/plate";
 import { readGarage } from "@/lib/admin/garage";
 import { INVOICE_TO_COLLECT, INVOICE_TO_GIVE, paging, plateSearch, readListParams } from "@/lib/admin/list";
 import { requireAdmin } from "@/lib/auth";
@@ -57,11 +56,6 @@ export default async function InvoicesPage({ searchParams }: Props) {
         <table className="grid-table">
           <thead>
             <tr>
-              {!garage && (
-                <th scope="col" className="w-10">
-                  <span className="sr-only">Site</span>
-                </th>
-              )}
               <th scope="col" className="max-sm:hidden">Numéro</th>
               <th scope="col" className="max-md:hidden">Date</th>
               <th scope="col">Client</th>
@@ -77,11 +71,6 @@ export default async function InvoicesPage({ searchParams }: Props) {
               const paid = invoice.creditedById ? "Annulée" : invoice.kind === "AVOIR" ? "Avoir" : invoice.paidAt ? "Encaissée" : <b>À encaisser</b>;
               return (
                 <tr key={invoice.id}>
-                  {!garage && (
-                    <td>
-                      <GarageLogo site={invoice.site} />
-                    </td>
-                  )}
                   <td className="whitespace-nowrap tabular-nums max-sm:hidden">{invoice.number}</td>
                   <td className="whitespace-nowrap tabular-nums max-md:hidden">{date.format(invoice.issuedAt)}</td>
                   <td className="w-full">

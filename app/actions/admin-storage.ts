@@ -3,6 +3,7 @@
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import type { AdminResult } from "@/app/actions/admin";
+import { readGarage } from "@/lib/admin/garage";
 import { refresh } from "@/lib/admin/refresh";
 import { requireAdmin } from "@/lib/auth";
 import { isProductBarcode, spotCode } from "@/lib/barcode";
@@ -10,6 +11,8 @@ import { CATALOG_TAG } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { isUniqueError } from "@/lib/duplicate";
 import { freeSlug } from "@/lib/product-slug";
+import { SITES, type Shop } from "@/lib/sites";
+import { shopSchema } from "@/lib/validation";
 import { correctStock } from "@/lib/stock";
 import { lookUp, readPart, type Found, type Part } from "@/lib/storage";
 import { fieldErrors, productSchema } from "@/lib/validation";
@@ -29,7 +32,7 @@ async function done(id: string, message: string): Promise<PartResult> {
 
 export async function scan(raw: string, placing: boolean): Promise<Found> {
   await requireAdmin();
-  return lookUp(z.string().max(200).parse(raw), z.boolean().parse(placing));
+  return lookUp(z.string().max(200).parse(raw), z.boolean().parse(placing), await readGarage());
 }
 
 /** Une pièce touchée dans une liste : la liste date peut-être de dix minutes, on relit sa place. */
@@ -45,6 +48,7 @@ export async function placePart(partId: string, spotId: string | null, seen: str
   const id = idSchema.parse(partId);
   const target = spotId === null ? null : await db.storageSpot.findUnique({ where: { id: idSchema.parse(spotId) } });
   if (spotId !== null && !target) return failure("Cette étagère n'existe plus.");
+  if (target && (await db.product.count({ where: { id, category: { site: { not: target.site } } } }))) return failure(`Cette étagère est à ${SITES[target.site].name}.`);
   const { count } = await db.product.updateMany({ where: { id, spotId: idSchema.nullable().parse(seen) }, data: { spotId: target?.id ?? null } });
   const result = await done(id, target ? `Rangée en ${spotCode(target)}` : "Retirée des armoires");
   // Déjà au bon endroit : la réponse d'avant s'est perdue en route, le geste est bien fait.
@@ -122,8 +126,9 @@ export async function addCabinet(form: FormData): Promise<AdminResult> {
   const parsed = cabinetSchema.safeParse({ cabinet: form.get("cabinet") ?? "", shelves: form.get("shelves") ?? "" });
   if (!parsed.success) return { ok: false, message: "Vérifiez les champs signalés.", errors: fieldErrors(parsed.error) };
   const { cabinet, shelves } = parsed.data;
+  const site = shopSchema.parse(form.get("site"));
   const { count } = await db.storageSpot.createMany({
-    data: Array.from({ length: shelves }, (_, index) => ({ cabinet, shelf: index + 1 })),
+    data: Array.from({ length: shelves }, (_, index) => ({ site, cabinet, shelf: index + 1 })),
     skipDuplicates: true,
   });
   refresh();
@@ -131,9 +136,9 @@ export async function addCabinet(form: FormData): Promise<AdminResult> {
   return { ok: true, message: `Armoire ${cabinet} : ${count} ${count > 1 ? "étagères ajoutées" : "étagère ajoutée"}` };
 }
 
-export async function deleteCabinet(cabinet: string): Promise<AdminResult> {
+export async function deleteCabinet(site: Shop, cabinet: string): Promise<AdminResult> {
   await requireAdmin();
-  await db.storageSpot.deleteMany({ where: { cabinet: z.string().max(12).parse(cabinet) } });
+  await db.storageSpot.deleteMany({ where: { site: shopSchema.parse(site), cabinet: z.string().max(12).parse(cabinet) } });
   refresh();
   return { ok: true, message: `Armoire ${cabinet} retirée` };
 }

@@ -41,6 +41,8 @@ const contactFields = {
 };
 
 export const siteSchema = z.enum(["PROLUXE", "CENTRALE", "PIECES"]);
+/** Les garages qui ont des armoires. */
+export const shopSchema = siteSchema.exclude(["PROLUXE"]);
 
 export const appointmentSchema = z
   .object({

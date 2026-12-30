@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
 import { askJson, readPhoto, searchWeb } from "@/lib/ai";
-import { isProductBarcode, readCode } from "@/lib/barcode";
+import { compact, isProductBarcode, readCode } from "@/lib/barcode";
 
 export type WebPrice = { cents: number; shop: string; url: string };
 export type PartHint = { name: string; brand: string; reference: string; prices: WebPrice[] };
@@ -93,6 +93,23 @@ const labelSchema = z.object({ name: said, brand: said, reference: said, barcode
 const READ_LABEL = `Cette photo montre une pièce auto, sa boîte ou son étiquette. Recopie ce qui est écrit, sans deviner.
 Réponds en JSON avec quatre chaînes : name (le nom courant de la pièce en français, court), brand (la marque), reference (la référence du fabricant), barcode (les chiffres sous le code-barres).
 Ce qui n'est pas lisible reste une chaîne vide.`;
+
+const shelfSchema = z.object({ parts: z.array(z.object({ name: said, brand: said, reference: said, barcode: z.boolean().default(false) })).max(60) });
+
+const READ_SHELF = `Cette photo montre une étagère de garage avec des boîtes de pièces auto ou des pneus. Fais la liste des articles dont tu lis la référence.
+Réponds en JSON : {"parts": [{"name", "brand", "reference", "barcode"}]}. name : le nom courant en français, court. brand : la marque. reference : la référence du fabricant, recopiée telle quelle. barcode : true si un code-barres est visible sur cet article, sinon false.
+Un article dont la référence n'est pas lisible ne va pas dans la liste. Une même référence n'y va qu'une fois. Ne devine rien. Aucun article lisible : une liste vide.`;
+
+/** Les articles sans code-barres qu'on lit sur la photo d'une étagère, une fois chacun. Les autres sont déjà comptés par leur code. */
+export async function readShelf(photo: Buffer) {
+  const { parts } = await readPhoto(READ_SHELF, photo, shelfSchema);
+  const seen = new Map<string, ReturnType<typeof tidy>>();
+  for (const part of parts.filter(({ barcode }) => !barcode).map(tidy)) {
+    const key = compact(part.reference);
+    if (key.length >= 3 && !seen.has(key)) seen.set(key, part);
+  }
+  return [...seen.values()];
+}
 
 /** Lit l'étiquette, puis cherche les prix. L'étiquette lue sert même si internet ne donne rien. */
 export async function findByPhoto(photo: Buffer): Promise<PartHint> {

@@ -22,7 +22,7 @@ export async function NewAppointment({ le, client, garage: asked }: NewAppointme
       <h1 className="title title-lg mb-7 pr-12">Ajouter une voiture</h1>
       <AppointmentForm
         at={typeof le === "string" && fromParisInput(le) ? le : soon}
-        garage={siteSchema.safeParse(asked).data ?? garage ?? "PROLUXE"}
+        garage={siteSchema.safeParse(asked).data ?? garage}
         customer={customer && { name: customer.name, phone: formatPhone(customer.phone), email: customer.email }}
       />
     </>

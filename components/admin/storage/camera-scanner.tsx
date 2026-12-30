@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { loadDetector } from "@/components/admin/storage/load-detector";
 import { isProductBarcode } from "@/lib/barcode";
 
 type Props = { onCode: (code: string) => void; onClose: () => void };
@@ -16,13 +17,6 @@ const explain = (error: unknown) => {
   if (name === "NotReadableError") return "L'appareil photo sert déjà à une autre application.";
   return "Le lecteur n'a pas démarré. Tapez le code à la main.";
 };
-
-/** Même lecteur sur tous les téléphones : celui des navigateurs n'existe pas sur iPhone. */
-async function loadDetector() {
-  const { BarcodeDetector, prepareZXingModule } = await import("barcode-detector/ponyfill");
-  prepareZXingModule({ overrides: { locateFile: (path, prefix) => (path.endsWith(".wasm") ? `/lecteur/${path}` : prefix + path) } });
-  return new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a", "code_128", "code_39"] });
-}
 
 export function CameraScanner({ onCode, onClose }: Props) {
   const video = useRef<HTMLVideoElement>(null);
@@ -45,7 +39,7 @@ export function CameraScanner({ onCode, onClose }: Props) {
       try {
         if (!navigator.mediaDevices) throw new DOMException("", "NotFoundError");
         const [detector, opened] = await Promise.all([
-          loadDetector(),
+          loadDetector(["ean_13", "ean_8", "upc_a", "code_128", "code_39"]),
           navigator.mediaDevices
             .getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } })
             .then((media) => {

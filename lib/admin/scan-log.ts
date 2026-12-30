@@ -10,7 +10,9 @@ export type Line = {
   scans: number;
   sent: number;
   /** Le paquet en route. Il garde son numéro et sa taille jusqu'à la réponse, même si d'autres scans arrivent. */
-  batch?: { id: string; quantity: number; day: string };
+  batch?: { id: string; quantity: number; day: string; photo?: boolean };
+  /** Vu sur une photo, pas encore envoyé : le serveur complète le compte au lieu d'additionner. */
+  photo?: boolean;
   /** Boîtes scannées aujourd'hui d'après le serveur, tous téléphones réunis. */
   counted?: number;
   /** Lu sur l'étiquette, à écrire dès que la pièce est enregistrée. */
@@ -97,6 +99,17 @@ export function addScan(spotId: string, code: string) {
   write([next, ...all.filter((other) => other !== line)]);
 }
 
+/** Une photo dit combien de boîtes sont là, pas combien en ajouter : elle complète le compte. Rend le nombre de boîtes en plus. */
+export function addSeen(spotId: string, code: string, boxes: number) {
+  const all = latest();
+  const line = all.find((other) => other.spotId === spotId && (other.code === code || other.part?.barcode === code));
+  const missing = boxes - Math.max(line?.scans ?? 0, line?.counted ?? 0);
+  if (missing <= 0 || line?.stop) return 0;
+  const next: Line = line ? { ...line, scans: line.scans + missing, day: pending(line) ? line.day : today() } : { spotId, code, scans: boxes, sent: 0, day: today(), photo: true };
+  write([next, ...all.filter((other) => other !== line)]);
+  return missing;
+}
+
 /** Envoie tout ce qui attend, dans l'ordre des scans. Rend faux quand il en reste : on réessaie plus tard. */
 export function sendScans(): Promise<boolean> {
   // Une seule page envoie à la fois, sinon les mêmes boîtes partiraient deux fois.
@@ -112,8 +125,8 @@ async function sendAll(): Promise<boolean> {
     const line = latest().findLast((line) => pending(line) > 0 && !line.stop && !failed.has(line.spotId + line.code));
     if (!line) break;
     const { spotId, code } = line;
-    const batch = line.batch ?? { id: crypto.randomUUID(), quantity: Math.min(pending(line), 999), day: line.day };
-    patchLine(spotId, code, { batch });
+    const batch = line.batch ?? { id: crypto.randomUUID(), quantity: Math.min(pending(line), 999), day: line.day, ...(line.photo && { photo: true }) };
+    patchLine(spotId, code, { batch, photo: undefined });
     try {
       const answer = await countPart(spotId, code, batch);
       const now = findLine(spotId, code);
