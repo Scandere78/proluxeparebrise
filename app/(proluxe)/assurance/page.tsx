@@ -7,7 +7,7 @@ import { FAQ } from "@/lib/proluxe-content";
 export const metadata: Metadata = {
   title: "Bris de glace et assurance : vous choisissez le garage | Proluxe Pare-Brise",
   description:
-    "Déclaration, prise en charge, franchise offerte : comment faire remplacer votre pare-brise à Épône ou Rouen avec votre assurance, sans avancer les frais.",
+    "Déclaration, prise en charge, franchise offerte : comment faire remplacer votre pare-brise à Mézières-sur-Seine ou Rouen avec votre assurance, sans avancer les frais.",
   alternates: { canonical: "/assurance" },
 };
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isProductBarcode } from "@/lib/barcode";
 
 type Props = { onCode: (code: string) => void; onClose: () => void };
 
@@ -37,8 +38,8 @@ export function CameraScanner({ onCode, onClose }: Props) {
     let stopped = false;
     let stream: MediaStream | undefined;
     let timer: ReturnType<typeof setTimeout>;
-    let candidate = "";
-    let last = { code: "", at: 0 };
+    let before: string[] = [];
+    const counted = new Map<string, number>();
 
     async function start() {
       try {
@@ -62,18 +63,24 @@ export function CameraScanner({ onCode, onClose }: Props) {
 
         const look = async () => {
           if (stopped) return;
-          const [found] = element.readyState >= 2 ? await detector.detect(element) : [];
+          const found = element.readyState >= 2 ? await detector.detect(element) : [];
           if (stopped) return;
           const now = Date.now();
-          const code = found?.rawValue ?? "";
-          if (code && code === last.code && now - last.at < GONE_AFTER_MS) last.at = now;
+          const codes = found.map(({ rawValue }) => rawValue).filter(Boolean);
+          for (const [code, at] of counted) {
+            if (codes.includes(code)) counted.set(code, now);
+            else if (now - at > GONE_AFTER_MS) counted.delete(code);
+          }
+          // Une boîte porte souvent deux codes : tant qu'un code déjà lu est là, aucun autre ne compte.
           // Deux lectures identiques de suite : une image floue peut donner un faux code.
-          else if (code && code === candidate) {
-            last = { code, at: now };
+          const ready = codes.filter((code) => before.includes(code));
+          const code = ready.find(isProductBarcode) ?? ready[0];
+          if (code && !counted.size) {
+            for (const seen of codes) counted.set(seen, now);
             navigator.vibrate?.(60);
             report.current(code);
           }
-          candidate = code;
+          before = codes;
           timer = setTimeout(() => look().catch(fail), LOOK_EVERY_MS);
         };
         await look();

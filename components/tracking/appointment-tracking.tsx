@@ -19,6 +19,13 @@ import { tokenSchema } from "@/lib/validation";
 export const trackingMetadata: Metadata = { title: "Votre rendez-vous", robots: { index: false, follow: false } };
 
 const STEPS = ["Demandé", "Confirmé", "À l'atelier", "Prête"];
+const PART_STEPS = ["Demandée", "Confirmée", "Trouvée", "Prête"];
+
+const PHOTO_HELP = {
+  PROLUXE: { title: "Montrez-nous le dégât", text: "Une photo de la vitre entière et une de près : on prépare le bon vitrage avant votre arrivée." },
+  CENTRALE: { title: "Montrez-nous vos pneus", text: "Une photo du flanc, là où la taille est écrite : on vérifie avant votre arrivée." },
+  PIECES: { title: "Montrez-nous l'ancienne pièce", text: "Une photo de la pièce, une autre de sa référence si vous la voyez : on cherche la bonne." },
+};
 
 /** La page du client, ouverte par le lien secret de son mail. */
 export async function AppointmentTracking({ site, token }: { site: Site; token: string }) {
@@ -32,22 +39,30 @@ export async function AppointmentTracking({ site, token }: { site: Site; token: 
   const when = a.scheduledAt && spokenDate(a.scheduledAt);
   const step = a.status === "NOUVEAU" ? 0 : a.status === "TERMINE" ? 3 : a.startedAt ? 2 : 1;
   const cancelled = a.status === "ANNULE";
+  const isPart = site === "PIECES";
   const [title, text] = cancelled
     ? ["Rendez-vous annulé", "Vous pouvez en reprendre un quand vous voulez."]
     : a.pickedUpAt
-      ? ["Merci de votre visite", "Votre voiture vous a été rendue. Un souci ? Appelez l'atelier."]
+      ? ["Merci de votre visite", isPart ? "Votre pièce vous a été remise. Un souci ? Appelez-nous." : "Votre voiture vous a été rendue. Un souci ? Appelez l'atelier."]
       : step === 3
-        ? ["Votre voiture est prête", "Vous pouvez venir la chercher."]
+        ? [isPart ? "Votre pièce est prête" : "Votre voiture est prête", "Vous pouvez venir la chercher."]
         : step === 2
-          ? ["On s'occupe de votre voiture", "Cette page change dès que le travail est terminé."]
+          ? isPart
+            ? ["On prépare votre pièce", "Cette page change dès qu'elle est prête."]
+            : ["On s'occupe de votre voiture", "Cette page change dès que le travail est terminé."]
           : step === 1
-            ? [`On vous attend ${when}`, "Pensez à la carte grise et, pour un vitrage, à votre attestation d'assurance."]
+            ? [`On vous attend ${when}`, isPart ? "Apportez l'ancienne pièce si vous l'avez." : "Pensez à la carte grise et, pour un vitrage, à votre attestation d'assurance."]
             : when
               ? [`On vous garde ${when}`, "L'atelier regarde votre demande et vous confirme l'horaire."]
-              : ["Votre demande est arrivée", a.byWriting ? "L'atelier vous écrit pour fixer un horaire et un prix." : "L'atelier vous rappelle pour fixer un horaire et un prix."];
+              : [
+                  "Votre demande est arrivée",
+                  isPart
+                    ? `On cherche la pièce, puis on vous ${a.byWriting ? "écrit" : "rappelle"} avec un prix.`
+                    : `L'atelier vous ${a.byWriting ? "écrit" : "rappelle"} pour fixer un horaire et un prix.`,
+                ];
   const early = !cancelled && step < 2;
   const details = [
-    ["Prestation", a.service],
+    [isPart ? "Votre besoin" : "Prestation", a.service],
     ["Voiture", [a.vehicle, a.plate].filter(Boolean).join(", ")],
     ["Assurance", a.insurer],
     ["Voiture de prêt", a.loanCar ? a.loanCar.name : a.loanWanted ? "Demandée, à confirmer" : ""],
@@ -61,7 +76,7 @@ export async function AppointmentTracking({ site, token }: { site: Site; token: 
       </PageTop>
       <div className="wrap grid gap-12 py-12 lg:grid-cols-[1fr_20rem] lg:gap-20 lg:py-16">
         <div className="space-y-10">
-          {!cancelled && <TrackLine steps={STEPS} current={step} />}
+          {!cancelled && <TrackLine steps={isPart ? PART_STEPS : STEPS} current={step} />}
           {cancelled && (
             <Link href={SITES[site].booking} className="btn btn-action">
               Reprendre rendez-vous
@@ -74,16 +89,14 @@ export async function AppointmentTracking({ site, token }: { site: Site; token: 
                   Ajouter à mon agenda
                 </a>
               )}
-              <AppointmentActions token={token} hasDate={Boolean(when)} canPick={Boolean(when) || minutesFor(site, a.service) !== undefined} />
+              <AppointmentActions token={token} isPart={isPart} hasDate={Boolean(when)} canPick={Boolean(when) || minutesFor(site, a.service) !== undefined} />
             </div>
           )}
           {early && (
             <section>
-              <h2 className="title title-md">{site === "PROLUXE" ? "Montrez-nous le dégât" : "Montrez-nous vos pneus"}</h2>
+              <h2 className="title title-md">{PHOTO_HELP[site].title}</h2>
               <p className="mb-4 mt-2 max-w-prose text-dim">
-                {site === "PROLUXE"
-                  ? "Une photo de la vitre entière et une de près : on prépare le bon vitrage avant votre arrivée."
-                  : "Une photo du flanc, là où la taille est écrite : on vérifie avant votre arrivée."}
+                {PHOTO_HELP[site].text}
               </p>
               {a.photos.length > 0 && (
                 <ul className="mb-4 flex flex-wrap gap-3">

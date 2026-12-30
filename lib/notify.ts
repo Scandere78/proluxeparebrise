@@ -37,11 +37,12 @@ export async function tellAppointment(id: string, news: AppointmentNews): Promis
   if (!a) return { ok: false, message: "Ce rendez-vous n'existe plus." };
   const settings = await getSettings(a.site);
   const garage = SITES[a.site].name;
+  const isPart = a.site === "PIECES";
   const to = a.contactEmail || a.customer.email;
   const hello = `Bonjour ${a.contactName || a.customer.name},`;
   const car = a.plate || a.vehicle ? ` pour ${[a.vehicle, a.plate].filter(Boolean).join(", ")}` : "";
   const place = `${settings.addressLine}, ${settings.city}. Téléphone : ${settings.phone}.`;
-  const button = { label: "Suivre mon rendez-vous", url: `${SITE_URL}${trackingPath(a.site, a.token)}` };
+  const button = { label: isPart ? "Suivre ma demande" : "Suivre mon rendez-vous", url: `${SITE_URL}${trackingPath(a.site, a.token)}` };
   const when = a.scheduledAt ? spokenDate(a.scheduledAt) : "";
 
   switch (news) {
@@ -50,7 +51,9 @@ export async function tellAppointment(id: string, news: AppointmentNews): Promis
         hello,
         lines: [
           `Nous avons bien reçu votre demande : ${a.service}${car}.`,
-          when ? `Nous vous gardons ${when}. L'atelier vous confirme ce rendez-vous.` : `L'atelier ${a.byWriting ? "vous écrit" : "vous rappelle"} pour fixer un horaire et un prix.`,
+          when ? `Nous vous gardons ${when}. L'atelier vous confirme ce rendez-vous.` : isPart
+              ? `On cherche la pièce, puis on ${a.byWriting ? "vous écrit" : "vous rappelle"} avec un prix.`
+              : `L'atelier ${a.byWriting ? "vous écrit" : "vous rappelle"} pour fixer un horaire et un prix.`,
         ],
         button,
         end: [place],
@@ -69,14 +72,14 @@ export async function tellAppointment(id: string, news: AppointmentNews): Promis
     case "reminder":
       return deliver(a.site, to, `Rappel : rendez-vous ${when}`, {
         hello,
-        lines: [`On vous attend ${when}, ${a.service}${car}.`, "Pensez à la carte grise et, pour un vitrage, à votre attestation d'assurance."],
+        lines: [`On vous attend ${when}, ${a.service}${car}.`, isPart ? "Apportez l'ancienne pièce si vous l'avez." : "Pensez à la carte grise et, pour un vitrage, à votre attestation d'assurance."],
         button,
         end: [place],
       });
     case "ready": {
-      const sent = await deliver(a.site, to, "Votre voiture est prête", {
+      const sent = await deliver(a.site, to, isPart ? "Votre pièce est prête" : "Votre voiture est prête", {
         hello,
-        lines: [`Le travail est terminé${car}. Vous pouvez venir la chercher.`],
+        lines: [isPart ? "Votre pièce vous attend. Vous pouvez venir la chercher." : `Le travail est terminé${car}. Vous pouvez venir la chercher.`],
         button,
         end: [place],
       });
@@ -87,7 +90,7 @@ export async function tellAppointment(id: string, news: AppointmentNews): Promis
       if (!settings.googleUrl) return { ok: false, message: "Ajoutez d'abord le lien de la fiche Google dans les réglages." };
       const sent = await deliver(a.site, to, `Votre passage chez ${garage}`, {
         hello,
-        lines: ["Merci de nous avoir confié votre voiture. Votre avis aide les prochains clients, et nous aide à faire mieux."],
+        lines: [`${isPart ? "Merci de votre achat" : "Merci de nous avoir confié votre voiture"}. Votre avis aide les prochains clients, et nous aide à faire mieux.`],
         button: { label: "Donner mon avis", url: settings.googleUrl },
         end: ["C'est le seul message que vous recevrez à ce sujet."],
       });
@@ -95,9 +98,9 @@ export async function tellAppointment(id: string, news: AppointmentNews): Promis
       return sent;
     }
     case "cancelled":
-      return deliver(a.site, to, "Votre rendez-vous est annulé", {
+      return deliver(a.site, to, isPart ? "Votre demande est annulée" : "Votre rendez-vous est annulé", {
         hello,
-        lines: [`Votre rendez-vous${when ? ` du ${when}` : ""} est annulé.`, `Pour en reprendre un : ${SITE_URL}${SITES[a.site].booking}`],
+        lines: [isPart ? "Votre demande de pièce est annulée." : `Votre rendez-vous${when ? ` du ${when}` : ""} est annulé.`, `${isPart ? "Pour en refaire une" : "Pour en reprendre un"} : ${SITE_URL}${SITES[a.site].booking}`],
         end: [place],
       });
   }

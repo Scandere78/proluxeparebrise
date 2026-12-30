@@ -12,7 +12,7 @@ export class InvoiceError extends Error {}
 
 export const customerCode = (number: number) => `CL${String(number).padStart(5, "0")}`;
 
-const PREFIX = { PROLUXE: "P", CENTRALE: "C" } as const;
+const PREFIX = { PROLUXE: "P", CENTRALE: "C", PIECES: "LP" } as const;
 
 type Draft = Omit<Prisma.InvoiceUncheckedCreateInput, "number" | "issuedAt" | "seller" | "lines"> & {
   lines: InvoiceInput["lines"];
@@ -53,7 +53,7 @@ function sameInvoice(invoice: Invoice, input: Omit<InvoiceInput, "id">) {
 
 export async function createInvoice(input: Omit<InvoiceInput, "id"> & { id?: string }) {
   const row = await db.issuer.findUnique({ where: { site: input.site } });
-  if (!row) throw new InvoiceError(`Complétez d'abord l'identité de ${SITES[input.site].name} dans les réglages.`);
+  if (!row) throw new InvoiceError(`Faites la première facture de ${SITES[input.site].name} depuis Nouvelle facture, pour confirmer son identité.`);
   const { data: seller } = issuerSchema.safeParse(row);
   if (!seller) throw new InvoiceError(`L'identité de ${SITES[input.site].name} est incomplète. Complétez-la dans les réglages.`);
   const totals = invoiceTotals(input.lines, seller.vatExempt);

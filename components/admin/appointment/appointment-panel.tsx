@@ -12,7 +12,7 @@ import { CustomerMessages } from "@/components/admin/appointment/customer-messag
 import { LoanPicker } from "@/components/admin/appointment/loan-picker";
 import { Collect } from "@/components/admin/collect";
 import { GivenContact } from "@/components/admin/list-parts";
-import { GarageDot, Plate } from "@/components/admin/plate";
+import { GarageLogo, Plate } from "@/components/admin/plate";
 import { QuickButton } from "@/components/admin/quick-button";
 import { PhotoUpload } from "@/components/tracking/photo-upload";
 import { clock } from "@/lib/admin/calendar";
@@ -53,7 +53,7 @@ export async function AppointmentPanel({ id }: { id: string }) {
     <>
       <h1 className="title pr-12 text-[2rem]">{a.vehicle || customer.name}</h1>
       <p className="mt-2 flex items-center gap-2.5 text-dim">
-        <GarageDot site={a.site} />
+        <GarageLogo site={a.site} />
         {a.service}
       </p>
       {a.plate && <Plate value={a.plate} className="mt-6 text-[2rem]" />}
@@ -157,8 +157,7 @@ export async function AppointmentPanel({ id }: { id: string }) {
         </section>
       )}
 
-      {billable &&
-        (issuer ? (
+      {billable && (
           <section className="mt-3">
             <h2 className="title title-md mb-4">Facture</h2>
             <BillForm
@@ -170,16 +169,10 @@ export async function AppointmentPanel({ id }: { id: string }) {
               done={a.status === "TERMINE"}
               mailReady={isMailReady(a.site)}
               book={book}
+              confirmSite={issuer ? null : a.site}
             />
           </section>
-        ) : (
-          <p className="mt-3 rounded-tile bg-mist p-5">
-            Pour facturer, il faut une fois le nom légal et le SIREN du garage.{" "}
-            <Link href={`/admin/reglages?site=${a.site}#factures`} className="link">
-              Les remplir
-            </Link>
-          </p>
-        ))}
+      )}
 
       {stage === "bill" && <CarSteps id={a.id} stage={stage} durationMin={a.durationMin} startedAt={null} />}
 

@@ -38,6 +38,8 @@ Un mot de passe d'application Google par boîte (Compte Google, Sécurité, vali
 | `PROLUXE_SMTP_PASSWORD` | son mot de passe d'application |
 | `CENTRALE_SMTP_USER` | l'adresse Gmail de La Centrale |
 | `CENTRALE_SMTP_PASSWORD` | son mot de passe d'application |
+| `PIECES_SMTP_USER` | l'adresse Gmail de La Centrale des Pièces |
+| `PIECES_SMTP_PASSWORD` | son mot de passe d'application |
 
 Sans elles, le site fonctionne, mais aucun message ne part.
 
@@ -62,7 +64,19 @@ Tant qu'une des deux clés manque, le choix « par carte » n'apparaît pas et l
 
 `CRON_SECRET` : une autre longue suite au hasard. Vercel lance la tâche tous les jours vers 17 h ou 18 h, heure de Paris.
 
-## 7. Dans le back-office, Réglages
+## 7. L'assistant
+
+Facultatif : sans clé, la barre et la bulle n'apparaissent pas et tout se fait à la main.
+
+1. Sur https://console.groq.com, créer un compte puis une clé. L'offre gratuite suffit : 100 demandes par jour au relevé
+   de décembre 2026.
+2. Dans Data Controls, activer « Zero Data Retention ».
+3. Copier la clé dans `GROQ_API_KEY`.
+
+Partent chez Groq : les phrases tapées, le code-barres d'une boîte inconnue et la photo de son étiquette. Jamais la base clients. La recherche par code-barres est gratuite dans la limite d'environ 100 demandes par jour ; un code déjà trouvé ne recompte pas. La page Confidentialité le dit dès que la clé est là.
+L'IA prépare le geste, le garage l'accepte.
+
+## 8. Dans le back-office, Réglages
 
 La partie **Branchements** montre ce qui est relié et ce qui manque. À remplir pour chaque garage :
 
@@ -74,7 +88,7 @@ La partie **Branchements** montre ce qui est relié et ce qui manque. À remplir
 
 Puis les pneus, avec leur étiquette européenne.
 
-## 8. Premier essai en vrai
+## 9. Premier essai en vrai
 
 1. Prendre un rendez-vous avec sa propre adresse, le confirmer au back-office, l'annuler depuis le mail.
 2. Acheter un article à petit prix, le rembourser.

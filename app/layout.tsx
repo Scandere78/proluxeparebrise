@@ -9,7 +9,7 @@ const display = Saira_Condensed({ subsets: ["latin"], weight: "900", variable: "
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Proluxe Pare-Brise à Épône (78)", template: "%s" },
+  title: { default: "Proluxe Pare-Brise à Mézières-sur-Seine (78)", template: "%s" },
   icons: { icon: "/favicon.svg" },
   openGraph: { locale: "fr_FR", type: "website" },
 };

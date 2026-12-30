@@ -31,7 +31,9 @@ export function readProductCsv(source: string): ImportPreview {
   const [header, ...lines] = parseCsv(source);
   if (!header) return { rows: [], errors: ["Le fichier est vide."] };
   const columns = header.map((name) => slugify(name).replace(/-/g, " "));
-  const missing = ["nom", "reference", "rayon", "prix"].filter((name) => !columns.includes(name));
+  const missing = ["nom", "rayon", "prix"].filter((name) => !columns.includes(name));
+  // Un code-barres suffit à reconnaître une pièce déjà scannée.
+  if (!columns.includes("reference") && !columns.includes("code barres")) missing.push("reference ou code barres");
   if (missing.length) return { rows: [], errors: [`Colonnes manquantes : ${missing.join(", ")}.`] };
   if (lines.length > MAX_ROWS) return { rows: [], errors: [`${MAX_ROWS} lignes au maximum par fichier.`] };
 
@@ -69,11 +71,11 @@ export function readProductCsv(source: string): ImportPreview {
       const [field, message] = Object.entries(fieldErrors(parsed.error))[0];
       errors.push(`Ligne ${line} (${get("nom") || "sans nom"}) : ${field === "season" ? "saison inconnue" : field === "condition" ? "état inconnu, écrivez neuf ou occasion" : field === "barcode" ? "code-barres illisible, dans Excel mettez cette colonne au format Texte" : message}`);
     } else if (!category || !slugify(category)) errors.push(`Ligne ${line} : rayon manquant`);
-    else if (!parsed.data.reference) errors.push(`Ligne ${line} : référence manquante`);
-    else if (seen.has(parsed.data.reference)) errors.push(`Ligne ${line} : référence ${parsed.data.reference} en double`);
+    else if (!parsed.data.reference && !parsed.data.barcode) errors.push(`Ligne ${line} : il faut une référence ou un code-barres`);
+    else if (parsed.data.reference && seen.has(parsed.data.reference)) errors.push(`Ligne ${line} : référence ${parsed.data.reference} en double`);
     else if (parsed.data.barcode && barcodes.has(parsed.data.barcode)) errors.push(`Ligne ${line} : code-barres ${parsed.data.barcode} en double`);
     else {
-      seen.add(parsed.data.reference);
+      if (parsed.data.reference) seen.add(parsed.data.reference);
       if (parsed.data.barcode) barcodes.add(parsed.data.barcode);
       const given = Object.entries(OPTIONAL)
         .filter(([column]) => columns.includes(column) && (!["stock", "etat", "code barres"].includes(column) || get(column as "stock" | "etat" | "code barres") !== ""))

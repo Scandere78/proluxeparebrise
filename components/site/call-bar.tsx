@@ -3,7 +3,7 @@ import Link from "next/link";
 import { telHref } from "@/lib/format";
 
 /** Sur téléphone, appeler reste toujours sous le pouce. */
-export function CallBar({ phone, booking }: { phone: string; booking: string }) {
+export function CallBar({ phone, booking, label }: { phone: string; booking: string; label: string }) {
   return (
     <div className="call-bar">
       <a href={telHref(phone)} className="btn btn-action">
@@ -11,7 +11,7 @@ export function CallBar({ phone, booking }: { phone: string; booking: string }) 
         Appeler
       </a>
       <Link href={booking} className="btn btn-line">
-        Rendez-vous
+        {label}
       </Link>
     </div>
   );

@@ -11,9 +11,9 @@ import { getSettings } from "@/lib/settings";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Pare-brise à Épône (78) et Rouen (76) | Proluxe Pare-Brise",
+  title: "Pare-brise à Mézières-sur-Seine (78) et Rouen (76) | Proluxe Pare-Brise",
   description:
-    "Impact, fissure ou vitre cassée : Proluxe Pare-Brise répare et remplace tous les vitrages auto à Épône et à Rouen. Franchise offerte, pose en 1 h 30, véhicule de prêt.",
+    "Impact, fissure ou vitre cassée : Proluxe Pare-Brise répare et remplace tous les vitrages auto à Mézières-sur-Seine et à Rouen. Franchise offerte, pose en 1 h 30, véhicule de prêt.",
   alternates: { canonical: "/" },
 };
 
@@ -41,7 +41,7 @@ export default async function ProluxeHome() {
             <br />
             <em>Changé en 1&nbsp;h&nbsp;30</em>
           </h1>
-          <p>À Épône et à Rouen, toutes marques. On s&apos;occupe de votre assurance.</p>
+          <p>À Mézières-sur-Seine et à Rouen, toutes marques. On s&apos;occupe de votre assurance.</p>
           <div className="photo-hero-actions">
             <CallButton phone={settings.phone} className="btn-action btn-big" />
             <Link href="/rendez-vous" className="btn btn-white btn-big">

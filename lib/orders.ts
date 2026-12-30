@@ -25,7 +25,7 @@ export async function placeOrder(input: Omit<z.infer<typeof orderSchema>, "terms
     const lines = [];
     for (const id of ids) {
       const quantity = quantities.get(id)!;
-      const product = await tx.product.findFirst({ where: { id, published: true } });
+      const product = await tx.product.findFirst({ where: { id, published: true, category: { site: "CENTRALE" } } });
       if (!product) throw new OutOfStockError("Un article de votre sélection n'est plus en vente.");
       const { count } = await tx.product.updateMany({
         where: { id, published: true, stock: { gte: quantity } },

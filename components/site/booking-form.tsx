@@ -13,7 +13,9 @@ import type { OpenDay } from "@/lib/slots";
 
 export function BookingForm({ site }: { site: Site }) {
   const { result, pending, formProps, errors, message } = useFormAction(requestAppointment);
-  const wanted = useSearchParams().get("prestation");
+  const query = useSearchParams();
+  const wanted = query.get("prestation");
+  const isParts = site === "PIECES";
   const services: readonly string[] = SERVICES[site];
   const [service, setService] = useState(wanted && services.includes(wanted) ? wanted : services[0]);
   const [agenda, setAgenda] = useState<{ service: string; days: OpenDay[] } | null>(null);
@@ -54,7 +56,7 @@ export function BookingForm({ site }: { site: Site }) {
       <BotTrap />
       <input type="hidden" name="site" value={site} />
       <input type="hidden" name="picking" value={picking ? "oui" : ""} />
-      <Field label="Prestation" error={errors.service} className="sm:col-span-2">
+      <Field label={isParts ? "Votre besoin" : "Prestation"} error={errors.service} className="sm:col-span-2">
         {(props) => (
           <select {...props} name="service" value={service} onChange={(event) => setService(event.target.value)} className="field">
             {services.map((name) => (
@@ -64,7 +66,13 @@ export function BookingForm({ site }: { site: Site }) {
         )}
       </Field>
 
-      <div className="min-h-24 border-y border-line py-6 sm:col-span-2" aria-busy={picking && !days}>
+      {isParts && (
+        <Field label="La pièce qu'il vous faut" hint="Son nom, le côté, ou la référence écrite sur l'ancienne" error={errors.message} className="sm:col-span-2">
+          {(props) => <textarea {...props} name="message" rows={3} maxLength={1000} defaultValue={query.get("piece")?.slice(0, 200)} className="field" />}
+        </Field>
+      )}
+
+      <div hidden={isParts} className="min-h-24 border-y border-line py-6 sm:col-span-2" aria-busy={picking && !days}>
         {picking ? (
           <>
             {days ? <SlotPicker key={service} days={days} error={errors.slot} /> : <p className="text-dim">On regarde l&apos;agenda de l&apos;atelier</p>}
@@ -97,7 +105,7 @@ export function BookingForm({ site }: { site: Site }) {
         name="email"
         type="email"
         autoComplete="email"
-        hint="Pour la confirmation et le rappel de la veille"
+        hint={isParts ? "Pour suivre votre demande" : "Pour la confirmation et le rappel de la veille"}
         error={errors.email}
       />
       <TextField
@@ -105,15 +113,17 @@ export function BookingForm({ site }: { site: Site }) {
         name="plate"
         placeholder="AB-123-CD"
         autoComplete="off"
-        hint={site === "PROLUXE" ? "Elle permet de préparer le bon vitrage" : undefined}
+        hint={site === "PROLUXE" ? "Elle permet de préparer le bon vitrage" : isParts ? "Elle nous dit quelle pièce va sur votre voiture" : undefined}
         error={errors.plate}
       />
       {site === "PROLUXE" && (
         <TextField label="Assurance (facultatif)" name="insurer" autoComplete="off" error={errors.insurer} className="sm:col-span-2" />
       )}
-      <Field label="Précisions (facultatif)" error={errors.message} className="sm:col-span-2">
-        {(props) => <textarea {...props} name="message" rows={3} maxLength={1000} className="field" />}
-      </Field>
+      {!isParts && (
+        <Field label="Précisions (facultatif)" error={errors.message} className="sm:col-span-2">
+          {(props) => <textarea {...props} name="message" rows={3} maxLength={1000} className="field" />}
+        </Field>
+      )}
       <div className="sm:col-span-2">
         {site === "PROLUXE" && <CheckField name="loanWanted">J&apos;aurai besoin d&apos;une voiture de prêt, si elle est libre</CheckField>}
         <CheckField name="byWriting">Écrivez-moi par e-mail plutôt que de m&apos;appeler</CheckField>
@@ -121,10 +131,10 @@ export function BookingForm({ site }: { site: Site }) {
       <div className="grid gap-3 sm:col-span-2">
         <FormError message={message} />
         <button type="submit" disabled={pending} className="btn btn-action btn-big justify-self-start">
-          {pending ? "Envoi en cours" : picking ? "Réserver cet horaire" : "Demander un rappel"}
+          {pending ? "Envoi en cours" : picking ? "Réserver cet horaire" : isParts ? "Envoyer ma demande" : "Demander un rappel"}
         </button>
         <p className="text-sm text-dim">
-          Vos coordonnées servent uniquement à ce rendez-vous.{" "}
+          Vos coordonnées servent uniquement à {isParts ? "cette demande" : "ce rendez-vous"}.{" "}
           <Link href="/confidentialite" className="underline">
             En savoir plus
           </Link>

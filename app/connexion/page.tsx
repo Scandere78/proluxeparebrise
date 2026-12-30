@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/admin/login-form";
-import { LogoPair } from "@/components/site/logo-pair";
+import { LogoSwitch } from "@/components/site/logo-switch";
 import { getSession } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Connexion au back-office", robots: { index: false, follow: false } };
@@ -12,13 +12,13 @@ export default async function LoginPage() {
   return (
     <main data-site="ADMIN" className="login">
       <div className="w-full max-w-md rounded-tile bg-white px-6 py-9 shadow-[0_24px_70px_rgb(11_29_54/.3)] sm:px-10">
-        <LogoPair current={null} label="Proluxe Pare Brise et La Centrale des Pneus" className="mx-auto mb-7">
+        <LogoSwitch current={null} label="Proluxe Pare-Brise, La Centrale des Pneus et La Centrale des Pièces" className="mx-auto mb-7">
           {(site, slot) => (
             <span key={site} className={slot.className}>
               {slot.image}
             </span>
           )}
-        </LogoPair>
+        </LogoSwitch>
         <h1 className="title title-lg text-center">Espace garage</h1>
         <p className="mb-7 mt-2 text-center text-dim">Rendez-vous, factures et produits.</p>
         <LoginForm />

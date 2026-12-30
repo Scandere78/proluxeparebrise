@@ -150,7 +150,7 @@ describe("import d'une liste", () => {
     await db.product.update({ where: { id: productId }, data: { reference: "R1" } });
     const csv = "Nom;Référence;Rayon;Prix;Stock\nNeuf;R0;Jantes;10;1\nPneu;R1;Pneus;55;8";
     const old = await previewProducts(csv);
-    expect(old.stockChanges).toEqual([{ reference: "R1", name: "Pneu", from: 5, to: 8 }]);
+    expect(old.stockChanges).toEqual([{ reference: "R1", name: "Pneu", from: 5, to: 8, shelved: false }]);
     await order(1);
     await expect(importProducts(csv, old.seen)).rejects.toThrow();
     expect(await stock()).toBe(4);

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Phone } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { NextStep } from "@/components/admin/home/next-step";
-import { GarageDot, Plate } from "@/components/admin/plate";
+import { GarageLogo, Plate } from "@/components/admin/plate";
 import { STAGES, stageLabel, type Stage } from "@/lib/admin/stages";
 import type { WorkshopCar } from "@/lib/admin/workshop";
 
@@ -40,7 +40,7 @@ export function CarBoard({ cars }: { cars: WorkshopCar[] }) {
   const page = Math.min(asked, pages - 1);
   const first = fit ? page * fit : 0;
   const rows = fit ? found.slice(first, first + fit) : all || stage ? found : found.slice(0, SHOWN);
-  const turn = "grid size-11 place-items-center rounded text-deep hover:bg-mist active:bg-line disabled:pointer-events-none disabled:opacity-35";
+  const turn = "grid size-11 place-items-center rounded hover:bg-mist active:bg-line disabled:pointer-events-none disabled:opacity-35";
 
   return (
     <section aria-labelledby="voitures" className="cars">
@@ -80,14 +80,14 @@ export function CarBoard({ cars }: { cars: WorkshopCar[] }) {
       {rows.length === 0 && <p className="py-6 text-dim">Aucune voiture en attente. Ajoutez la prochaine.</p>}
       <ul ref={list} className="car-list divide-y divide-line" style={{ "--fit": fit ?? undefined } as CSSProperties}>
         {rows.map((car) => (
-          <li key={car.id} className="car-row">
+          <li key={car.id} data-car={car.id} className="car-row">
             <Plate value={car.plate} className="car-plate" />
             <div className="car-name">
               <Link scroll={false} href={`/admin/rendez-vous/${car.id}`} className="block truncate font-bold underline-offset-4 hover:underline">
                 {car.title}
               </Link>
               <p className="flex items-center gap-2 text-sm leading-snug text-dim">
-                <GarageDot site={car.site} />
+                <GarageLogo site={car.site} />
                 <span className="car-service">
                   {car.service}
                   {car.photos > 0 && `, ${car.photos} photo${car.photos > 1 ? "s" : ""}`}
@@ -105,7 +105,7 @@ export function CarBoard({ cars }: { cars: WorkshopCar[] }) {
               <p className={`text-sm tabular-nums ${car.late ? "font-semibold text-action" : "text-dim"}`}>{car.note}</p>
               {car.progress !== null && (
                 <span aria-hidden className="car-time">
-                  <span className={car.late ? "bg-action" : "bg-ink"} style={{ width: `${Math.round(car.progress * 100)}%` }} />
+                  <span className={car.late ? "bg-action" : "bg-live"} style={{ width: `${Math.round(car.progress * 100)}%` }} />
                 </span>
               )}
             </div>

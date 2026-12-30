@@ -6,6 +6,7 @@ import type { Site } from "@/lib/generated/prisma/enums";
 import { getSettings } from "@/lib/settings";
 import { SITES } from "@/lib/sites";
 
+const SCHEMA_TYPE = { PROLUXE: "AutoRepair", CENTRALE: "TireShop", PIECES: "AutoPartsStore" };
 const SCHEMA_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export async function SiteShell({ site, children }: { site: Site; children: React.ReactNode }) {
@@ -13,7 +14,7 @@ export async function SiteShell({ site, children }: { site: Site; children: Reac
   const [postalCode, ...city] = settings.city.split(" ");
   const business = {
     "@context": "https://schema.org",
-    "@type": site === "PROLUXE" ? "AutoRepair" : "TireShop",
+    "@type": SCHEMA_TYPE[site],
     name: SITES[site].name,
     telephone: settings.phone,
     email: settings.email,
@@ -48,7 +49,7 @@ export async function SiteShell({ site, children }: { site: Site; children: Reac
         </main>
       </div>
       <SiteFooter site={site} settings={settings} />
-      <CallBar phone={settings.phone} booking={SITES[site].booking} />
+      <CallBar phone={settings.phone} booking={SITES[site].booking} label={site === "PIECES" ? "Demander" : "Rendez-vous"} />
       <JsonLd data={business} />
     </div>
   );

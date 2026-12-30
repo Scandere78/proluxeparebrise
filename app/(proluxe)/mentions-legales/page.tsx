@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { readSeller } from "@/lib/seller";
 import { getSettings } from "@/lib/settings";
-import { SITES, TERMS_PATH } from "@/lib/sites";
+import { SITE_KEYS, SITES, TERMS_PATH } from "@/lib/sites";
 
 export const revalidate = 3600;
 export const metadata: Metadata = { title: "Mentions légales", alternates: { canonical: "/mentions-legales" } };
 
 export default async function LegalPage() {
   const garages = await Promise.all(
-    (["PROLUXE", "CENTRALE"] as const).map(async (site) => ({ site, settings: await getSettings(site), seller: await readSeller(site) })),
+    SITE_KEYS.map(async (site) => ({ site, settings: await getSettings(site), seller: await readSeller(site) })),
   );
   return (
     <article className="wrap max-w-3xl space-y-10 py-14 lg:py-20">

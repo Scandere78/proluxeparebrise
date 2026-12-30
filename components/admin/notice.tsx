@@ -61,6 +61,7 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
             ref={box}
             popover="manual"
             role="status"
+            data-site="ADMIN"
             onPointerEnter={hold}
             onPointerLeave={release}
             onFocus={hold}

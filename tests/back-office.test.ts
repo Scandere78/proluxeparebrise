@@ -140,7 +140,7 @@ describe("une voiture de A à Z", () => {
     return createAppointment(form);
   };
   it("ajoutée, commencée, terminée, facturée, remise, rendue", async () => {
-    expect(await add()).toMatchObject({ goTo: "/admin" });
+    expect(await add()).toMatchObject({ goTo: "/admin/jour" });
     const { id, customer } = await db.appointment.findFirstOrThrow({ include: { customer: true } });
     expect(customer.email).toBe("lea@exemple.test");
     expect(await stage(id)).toBe("wait");

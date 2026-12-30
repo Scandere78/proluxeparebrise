@@ -77,7 +77,7 @@ export function RevenueChart({ current, previous, days, monthLabel, previousLabe
       <p className="mt-1 text-sm tabular-nums text-dim">
         {gap === 0 ? "Autant" : `${round.format(Math.abs(gap) / 100)} de ${gap > 0 ? "plus" : "moins"}`} qu&apos;au {dayLabel(index)} {previousLabel}
       </p>
-      <div className="chart-body mt-6 grid grid-cols-[1fr_auto] gap-x-3 text-sun">
+      <div className="chart-body mt-6 grid grid-cols-[1fr_auto] gap-x-3 text-live">
         <div
           role="img"
           aria-label={`${formatEuros(current.at(-1) ?? 0)} en ${monthLabel}, contre ${formatEuros(previous.at(-1) ?? 0)} sur tout ${previousLabel}`}
@@ -86,15 +86,15 @@ export function RevenueChart({ current, previous, days, monthLabel, previousLabe
           className="chart-plot relative h-44 touch-pan-y"
         >
           {[0, ...ticks].map((tick) => (
-            <span key={tick} className="absolute inset-x-0 h-px bg-white/20" style={{ top: `${100 - (tick / top) * 100}%` }} />
+            <span key={tick} className="absolute inset-x-0 h-px bg-line" style={{ top: `${100 - (tick / top) * 100}%` }} />
           ))}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
-            <path d={`${trace(line)}L${line.at(-1)![0]} 100L0 100Z`} fill="currentColor" opacity=".16" />
-            <path d={trace(before.map(spot))} fill="none" stroke="#fff" strokeOpacity=".65" strokeWidth="1.5" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+            <path d={`${trace(line)}L${line.at(-1)![0]} 100L0 100Z`} fill="currentColor" opacity=".08" />
+            <path d={trace(before.map(spot))} fill="none" className="stroke-dim" strokeOpacity=".7" strokeWidth="1.5" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
             <path d={trace(line)} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
           {aimed !== null && <span className="absolute inset-y-0 w-px bg-current" style={{ left: `${x}%` }} />}
-          <span className="absolute -ml-[5px] -mt-[5px] size-2.5 rounded-full bg-current ring-[3px] ring-deep" style={{ left: `${x}%`, top: `${y}%` }} />
+          <span className="absolute -ml-[5px] -mt-[5px] size-2.5 rounded-full bg-current ring-[3px] ring-white" style={{ left: `${x}%`, top: `${y}%` }} />
         </div>
         <div aria-hidden className="relative w-[3.25rem] text-right text-xs tabular-nums text-dim">
           {ticks.map((tick) => (
@@ -113,11 +113,11 @@ export function RevenueChart({ current, previous, days, monthLabel, previousLabe
       </div>
       <p aria-hidden className="chart-legend mt-4 flex gap-6 text-sm text-dim">
         <span className="flex items-center gap-2 first-letter:uppercase">
-          <span className="h-[3px] w-4 rounded-full bg-sun" />
+          <span className="h-[3px] w-4 rounded-full bg-live" />
           <span className="first-letter:uppercase">{monthLabel}</span>
         </span>
         <span className="flex items-center gap-2">
-          <span className="w-4 border-t-2 border-dashed border-white/65" />
+          <span className="w-4 border-t-2 border-dashed border-dim/70" />
           <span className="first-letter:uppercase">{previousLabel}</span>
         </span>
       </p>

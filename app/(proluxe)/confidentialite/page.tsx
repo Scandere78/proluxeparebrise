@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { isAiReady } from "@/lib/ai";
 import { getSettings } from "@/lib/settings";
+import { SITE_KEYS, SITES } from "@/lib/sites";
 
 export const revalidate = 3600;
 export const metadata: Metadata = { title: "Confidentialité", alternates: { canonical: "/confidentialite" } };
 
 export default async function PrivacyPage() {
-  const [proluxe, centrale] = await Promise.all([getSettings("PROLUXE"), getSettings("CENTRALE")]);
+  const mailboxes = await Promise.all(SITE_KEYS.map(async (site) => ({ name: SITES[site].name, email: (await getSettings(site)).email })));
   return (
     <article className="wrap max-w-3xl space-y-10 py-14 lg:py-20">
       <h1 className="title title-lg">Vos données</h1>
@@ -27,6 +29,8 @@ export default async function PrivacyPage() {
           Le garage que vous avez choisi, et ses prestataires techniques : Vercel pour le site, sa boîte mail pour les
           messages, et Stripe si vous payez par carte. Votre numéro de carte va directement chez Stripe, le garage ne le voit
           jamais.
+          {isAiReady() &&
+            " Groq, un service d'intelligence artificielle, lit les demandes que l'atelier écrit à son logiciel. Elles peuvent contenir votre nom, vos coordonnées et votre voiture, et être traitées aux États-Unis. Il ne décide rien : l'atelier valide chaque geste."}
         </p>
       </section>
       <section className="space-y-3">
@@ -46,16 +50,19 @@ export default async function PrivacyPage() {
       <section className="space-y-3">
         <h2 className="title title-md">Vos droits</h2>
         <p>
-          Vous pouvez demander à voir, corriger ou effacer vos données en écrivant à{" "}
-          <a href={`mailto:${proluxe.email}`} className="link">
-            {proluxe.email}
-          </a>{" "}
-          pour Proluxe ou à{" "}
-          <a href={`mailto:${centrale.email}`} className="link">
-            {centrale.email}
-          </a>{" "}
-          pour La Centrale des Pneus. Sans réponse satisfaisante, vous pouvez saisir la CNIL sur cnil.fr.
+          Vous pouvez demander à voir, corriger ou effacer vos données en écrivant au garage concerné. Sans réponse satisfaisante,
+          vous pouvez saisir la CNIL sur cnil.fr.
         </p>
+        <ul>
+          {mailboxes.map(({ name, email }) => (
+            <li key={name}>
+              {name} :{" "}
+              <a href={`mailto:${email}`} className="link">
+                {email}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
     </article>
   );

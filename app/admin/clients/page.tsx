@@ -4,6 +4,7 @@ import { readGarage } from "@/lib/admin/garage";
 import { customerSearch, customersOf, paging, readListParams } from "@/lib/admin/list";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { telHref } from "@/lib/format";
 import { formatPhone } from "@/lib/validation";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -42,24 +43,42 @@ export default async function CustomersPage({ searchParams }: Props) {
         <p className="tabular-nums text-dim">{total > 1 ? `${total} clients` : `${total} client`}</p>
       </Filters>
       {customers.length ? (
-        <ul className="divide-y divide-line">
-          {customers.map((customer) => {
-            const car = customer.appointments[0];
-            return (
-              <li key={customer.id}>
-                <Link href={`/admin/clients/${customer.id}`} className="row">
-                  <span className="min-w-0 flex-1">
-                    <span className="row-title">{customer.name}</span>
-                    <span className="row-detail">
-                      {car ? [car.vehicle, car.plate].filter(Boolean).join(", ") : customer.company || customer.email}
-                    </span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">{formatPhone(customer.phone)}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <table className="grid-table">
+          <thead>
+            <tr>
+              <th scope="col">Nom</th>
+              <th scope="col" className="max-lg:hidden">Société</th>
+              <th scope="col" className="max-sm:hidden">Voiture</th>
+              <th scope="col" className="max-sm:hidden">Plaque</th>
+              <th scope="col">Téléphone</th>
+              <th scope="col" className="max-xl:hidden">E-mail</th>
+            </tr>
+          </thead>
+          <tbody>
+            {customers.map((customer) => {
+              const car = customer.appointments[0];
+              return (
+                <tr key={customer.id}>
+                  <td className="min-w-40">
+                    <Link href={`/admin/clients/${customer.id}`} className="row-link">
+                      {customer.name}
+                    </Link>
+                    {car && <span className="block text-dim sm:hidden">{[car.vehicle, car.plate].filter(Boolean).join(", ")}</span>}
+                  </td>
+                  <td className="max-lg:hidden">{customer.company}</td>
+                  <td className="max-sm:hidden">{car?.vehicle}</td>
+                  <td className="whitespace-nowrap tabular-nums max-sm:hidden">{car?.plate}</td>
+                  <td className="whitespace-nowrap tabular-nums">
+                    <a href={telHref(customer.phone)} className="cell-link">
+                      {formatPhone(customer.phone)}
+                    </a>
+                  </td>
+                  <td className="max-xl:hidden">{customer.email}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       ) : (
         <Empty>Aucun client ici.</Empty>
       )}

@@ -3,7 +3,7 @@ import { ProductImage } from "@/components/centrale/product-image";
 import { TyreLabel } from "@/components/centrale/tyre-label";
 import type { ProductCard as Product } from "@/lib/catalog";
 import { formatEuros, SEASON_LABEL, tyreSize } from "@/lib/format";
-import { SHOP_PATH } from "@/lib/sites";
+import { productPath } from "@/lib/sites";
 
 export function ProductCard({ product, priority }: { product: Product; priority?: boolean }) {
   const details = [
@@ -13,7 +13,7 @@ export function ProductCard({ product, priority }: { product: Product; priority?
   ].filter(Boolean);
 
   return (
-    <Link prefetch={false} href={`${SHOP_PATH}/${product.slug}`} className="group block active:opacity-80">
+    <Link prefetch={false} href={productPath(product.category.site, product.slug)} className="group block active:opacity-80">
       <ProductImage product={product} priority={priority} sizes="(min-width: 1024px) 18rem, (min-width: 640px) 33vw, 50vw" />
       <div className="mt-3">
         <span className="price text-2xl">{formatEuros(product.priceCents)}</span>

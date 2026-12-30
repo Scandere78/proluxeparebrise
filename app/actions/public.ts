@@ -153,7 +153,7 @@ export async function readCart(ids: string[]) {
   if (!parsed.success || parsed.data.length === 0) return [];
   if (!(await allowVisitor("panier", 120, 60))) throw new Error("Trop de demandes");
   return db.product.findMany({
-    where: { id: { in: parsed.data }, published: true },
+    where: { id: { in: parsed.data }, published: true, category: { site: "CENTRALE" } },
     select: {
       id: true,
       slug: true,

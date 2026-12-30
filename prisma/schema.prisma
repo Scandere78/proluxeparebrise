@@ -10,6 +10,7 @@ datasource db {
 enum Site {
   PROLUXE
   CENTRALE
+  PIECES
 }
 
 enum Season {
@@ -70,6 +71,8 @@ model Category {
   id       String    @id @default(cuid())
   name     String    @unique
   slug     String    @unique
+  /// La boutique qui vend ce rayon : les pneus et les pièces sont deux sociétés.
+  site     Site      @default(CENTRALE)
   position Int       @default(0)
   products Product[]
 }
@@ -93,6 +96,10 @@ model Product {
   beforeCents   Int?
   stock         Int            @default(0)
   published     Boolean        @default(false)
+  /// Comptage en rayon du jour : la date à Paris, les boîtes scannées, et le stock connu au premier scan.
+  countedOn     String         @default("")
+  counted       Int            @default(0)
+  countBase     Int            @default(0)
   width         Int?
   height        Int?
   diameter      Int?
@@ -117,6 +124,12 @@ model Product {
   @@index([published, categoryId, createdAt])
   @@index([published, diameter, width, height])
   @@index([spotId])
+}
+
+/// Un envoi de scans déjà compté. Le téléphone peut le renvoyer après une coupure sans rien compter deux fois.
+model ScanBatch {
+  id        String   @id
+  createdAt DateTime @default(now())
 }
 
 /// Une étagère d'armoire. Son étiquette porte `number`, elle reste donc bonne quoi qu'on y range.

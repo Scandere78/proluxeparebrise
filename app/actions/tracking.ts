@@ -83,7 +83,7 @@ export async function cancelMine(token: string): Promise<Answer> {
     ]),
   );
   revalidatePath("/admin", "layout");
-  return { ok: true, message: "Votre rendez-vous est annulé." };
+  return { ok: true, message: a.site === "PIECES" ? "Votre demande est annulée." : "Votre rendez-vous est annulé." };
 }
 
 const findOrder = (token: string) => db.order.findUnique({ where: { token } });

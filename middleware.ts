@@ -41,6 +41,8 @@ export const config = {
   matcher: [
     "/centrale-des-pneus/boutique/:path*",
     "/centrale-des-pneus/panier",
+    "/centrale-des-pieces/stock/:path*",
+    "/centrale-des-pieces/demande",
     "/rendez-vous",
     "/centrale-des-pneus/rendez-vous",
     "/connexion",

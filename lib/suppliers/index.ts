@@ -162,7 +162,7 @@ export async function createFromSupplier(
   const category = await db.category.upsert({
     where: { slug: "a-classer" },
     update: {},
-    create: { slug: "a-classer", name: "À classer", position: 999 },
+    create: { slug: "a-classer", name: "À classer", site: "PIECES", position: 999 },
   });
   const { id } = await db.product.create({
     data: {

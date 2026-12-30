@@ -7,13 +7,11 @@ import { chooseGarage } from "@/app/actions/admin-shop";
 import { attempt } from "@/components/admin/attempt";
 import { useAnnounce } from "@/components/admin/notice";
 import { SITE_LABEL } from "@/lib/admin/labels";
-import { adminLinks, isShopLink } from "@/lib/admin/nav";
+import { isAway } from "@/lib/admin/nav";
 import type { Site } from "@/lib/generated/prisma/enums";
-import { SITES } from "@/lib/sites";
+import { SITE_KEYS, SITES } from "@/lib/sites";
 
-const SHOP_LINKS = adminLinks(null).filter(isShopLink);
-
-/** Un logo filtre tout le back-office sur son garage. Le toucher de nouveau remet les deux. */
+/** Un logo filtre tout le back-office sur son site. Le toucher de nouveau les remet tous. */
 export function GarageSwitch({ garage }: { garage: Site | null }) {
   const [shown, show] = useOptimistic(garage);
   const [, startTransition] = useTransition();
@@ -27,20 +25,19 @@ export function GarageSwitch({ garage }: { garage: Site | null }) {
       show(next);
       const failed = await attempt(() => chooseGarage(next));
       if (failed) return announce(failed);
-      // Proluxe ne vend pas de pièces : ces écrans n'existent plus pour lui.
-      if (next === "PROLUXE" && SHOP_LINKS.some(({ href }) => path.startsWith(href))) router.push("/admin");
+      if (next && isAway(path, next)) router.push("/admin");
     });
   }
 
   return (
-    <div role="group" aria-label="Garage affiché" data-garage={shown ?? "BOTH"} className="rail-garages">
-      {(["PROLUXE", "CENTRALE"] as const).map((site) => (
+    <div role="group" aria-label="Site affiché" className="rail-garages">
+      {SITE_KEYS.map((site) => (
         <button
           key={site}
           type="button"
           aria-pressed={shown === site}
           data-off={shown !== null && shown !== site ? "" : undefined}
-          title={shown === site ? "Afficher les deux garages" : `N'afficher que ${SITES[site].name}`}
+          title={shown === site ? "Tout afficher" : `N'afficher que ${SITES[site].name}`}
           aria-label={`N'afficher que ${SITES[site].name}`}
           onClick={() => choose(site)}
         >

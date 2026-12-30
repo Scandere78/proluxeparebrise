@@ -50,18 +50,18 @@ const spot = z
     }
     return { status: value.status, durationMin: value.durationMin, scheduledAt };
   });
-const moveSchema = z.object({ id: z.string().min(1).max(40), seen: spot, next: spot });
+const moveSchema = z.object({ id: z.string().min(1).max(40), seen: spot, next: spot, waiting: z.literal(true).optional() });
 
 /** Voiture glissée dans l'agenda. `seen` est ce que montrait l'écran : si quelqu'un l'a bougée, rien n'est écrasé. */
 export async function moveAppointment(input: z.input<typeof moveSchema>): Promise<AdminResult> {
   await requireAdmin();
   const parsed = moveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Horaire illisible, rien n'a bougé." };
-  const { id, seen, next } = parsed.data;
+  const { id, seen, next, waiting } = parsed.data;
   // Reportée ou redevenue une demande, la voiture n'est plus à l'atelier.
   const away = next.status === "NOUVEAU" || (next.scheduledAt! > new Date() && next.scheduledAt!.getTime() !== seen.scheduledAt?.getTime());
   const { count } = await db.appointment.updateMany({
-    where: { id, ...seen },
+    where: { id, ...seen, ...(waiting && { startedAt: null }) },
     data: { ...next, ...(away && { startedAt: null }) },
   });
   const loan = count ? await dropTakenLoan(id) : "";

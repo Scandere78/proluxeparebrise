@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { StatusText } from "@/components/admin/list-parts";
-import { GarageDot } from "@/components/admin/plate";
+import { GarageLogo } from "@/components/admin/plate";
 import { APPOINTMENT_STATUS } from "@/lib/admin/labels";
 import { formatDateTime, formatDay } from "@/lib/format";
 import type { Prisma } from "@/lib/generated/prisma/client";
@@ -11,7 +11,7 @@ export function AppointmentRow({ appointment: a }: { appointment: Appointment })
   return (
     <li>
       <Link scroll={false} href={`/admin/rendez-vous/${a.id}`} className="row">
-        <GarageDot site={a.site} />
+        <GarageLogo site={a.site} />
         <span className="min-w-0 flex-1">
           <span className="row-title">{[a.vehicle, a.plate].filter(Boolean).join(", ") || a.customer.name}</span>
           <span className="row-detail">{[a.vehicle || a.plate ? a.customer.name : "", a.service].filter(Boolean).join(", ")}</span>

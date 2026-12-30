@@ -5,8 +5,8 @@ import { telHref } from "@/lib/format";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "Prendre rendez-vous pour un pare-brise à Épône | Proluxe Pare-Brise",
-  description: "Choisissez votre horaire en ligne pour réparer ou remplacer votre pare-brise à Épône.",
+  title: "Prendre rendez-vous pour un pare-brise à Mézières-sur-Seine | Proluxe Pare-Brise",
+  description: "Choisissez votre horaire en ligne pour réparer ou remplacer votre pare-brise à Mézières-sur-Seine.",
   alternates: { canonical: "/rendez-vous" },
 };
 

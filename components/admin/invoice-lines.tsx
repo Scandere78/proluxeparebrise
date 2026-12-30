@@ -12,8 +12,11 @@ export type DraftLine = { code?: string; label: string; quantity: string; price:
 const BLANK: DraftLine = { code: "", label: "", quantity: "1", price: "" };
 const MAX_LINES = 40;
 
-/** `onChange` doit garder la même identité d'un rendu à l'autre. */
-type Props = { first: DraftLine[]; book: PriceBook; onChange?: (lines: InvoiceLine[]) => void };
+/**
+ * `onChange` doit garder la même identité d'un rendu à l'autre.
+ * `keepBlank` : un prix laissé vide au départ le reste, au lieu de reprendre le dernier connu.
+ */
+type Props = { first: DraftLine[]; book: PriceBook; keepBlank?: boolean; onChange?: (lines: InvoiceLine[]) => void };
 
 /** Une ligne sans prix lisible ne compte pas encore. */
 const readLines = (lines: DraftLine[]) =>
@@ -23,13 +26,13 @@ const readLines = (lines: DraftLine[]) =>
   });
 
 /** Choisir une désignation connue remplit son prix, et en changer le recalcule ; un prix tapé n'est jamais remplacé. */
-export function InvoiceLines({ first, book, onChange }: Props) {
+export function InvoiceLines({ first, book, keepBlank = false, onChange }: Props) {
   const listId = useId();
   const priceOf = (label: string) => book.find((entry) => entry.label === label)?.price ?? "";
   const [lines, setLines] = useState(() =>
     (first.length ? first : [BLANK]).map((line, key) => ({
       ...line,
-      price: line.price || priceOf(line.label),
+      price: line.price || (keepBlank ? "" : priceOf(line.label)),
       typed: line.price !== "",
       key,
     })),

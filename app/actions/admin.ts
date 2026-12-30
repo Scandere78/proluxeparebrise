@@ -2,6 +2,7 @@
 
 import { revalidateTag } from "next/cache";
 import { after } from "next/server";
+import { z } from "zod";
 import { goTo } from "@/lib/admin/go-to";
 import { ORDER_TO_REFUND } from "@/lib/admin/list";
 import { requireAdmin } from "@/lib/auth";
@@ -18,6 +19,7 @@ import { createInvoiceFromOrder, InvoiceError, sendInvoice } from "@/lib/invoice
 import { fromParisInput, parisBounds, toParisInput } from "@/lib/paris-time";
 import { freeSlug } from "@/lib/product-slug";
 import { SETTINGS_TAG } from "@/lib/settings";
+import { SITES, type Shop } from "@/lib/sites";
 import { moveStock, StaleStockError } from "@/lib/stock";
 import { canWithdraw } from "@/lib/terms";
 import {
@@ -160,7 +162,7 @@ export async function createAppointment(form: FormData): Promise<AdminResult> {
   refresh();
   if (!startedAt && email) after(() => tellAppointment(id, "date"));
   const { dayStart, dayEnd } = parisBounds();
-  if (scheduledAt >= dayStart && scheduledAt < dayEnd) return goTo("/admin");
+  if (scheduledAt >= dayStart && scheduledAt < dayEnd) return goTo("/admin/jour");
   return goTo(`/admin/calendrier?jour=${toParisInput(scheduledAt).slice(0, 10)}`);
 }
 
@@ -241,6 +243,21 @@ export async function setStock(id: string, seen: number, stock: number): Promise
   return { ok: true, message: "Stock à jour" };
 }
 
+/** Change le prix d'un article, s'il vaut encore ce que l'atelier avait à l'écran. */
+export async function setPrice(id: string, seen: number, cents: number): Promise<AdminResult> {
+  await requireAdmin();
+  if (!Number.isInteger(cents) || cents <= 0 || cents > 10_000_000) return failure("Prix invalide");
+  const { count } = await db.product.updateMany({
+    // Un prix barré doit rester au-dessus du prix payé.
+    where: { id, priceCents: seen, OR: [{ beforeCents: null }, { beforeCents: { gt: cents } }] },
+    data: { priceCents: cents },
+  });
+  if (!count) return failure("Ce prix a changé entre-temps, ou l'ancien prix barré est plus bas. Ouvrez la fiche.");
+  revalidateTag(CATALOG_TAG);
+  refresh();
+  return { ok: true, message: "Prix à jour" };
+}
+
 export async function deleteImage(id: string) {
   await requireAdmin();
   await db.productImage.deleteMany({ where: { id } });
@@ -265,7 +282,7 @@ export async function makeCover(id: string) {
   refresh();
 }
 
-export async function createCategory(name: string): Promise<AdminResult & { id?: string }> {
+export async function createCategory(name: string, site: Shop): Promise<AdminResult & { id?: string }> {
   await requireAdmin();
   const clean = name.trim().slice(0, 60);
   const slug = slugify(clean);
@@ -273,10 +290,19 @@ export async function createCategory(name: string): Promise<AdminResult & { id?:
   const category = await db.category.upsert({
     where: { slug },
     update: {},
-    create: { name: clean, slug, position: 100 },
+    create: { name: clean, slug, site: z.enum(["CENTRALE", "PIECES"]).parse(site), position: 100 },
   });
   refresh();
   return { ok: true, message: "Rayon prêt", id: category.id };
+}
+
+/** Un rayon passé dans l'autre boutique emmène ses articles. */
+export async function setCategoryShop(id: string, site: Shop): Promise<AdminResult> {
+  await requireAdmin();
+  const { name } = await db.category.update({ where: { id: z.string().max(40).parse(id) }, data: { site: z.enum(["CENTRALE", "PIECES"]).parse(site) } });
+  revalidateTag(CATALOG_TAG);
+  refresh();
+  return { ok: true, message: `${name} : ${SITES[site].name}` };
 }
 
 const MAX_CSV = 900_000;
@@ -286,10 +312,10 @@ export async function previewImport(source: string) {
   return previewProducts(source.slice(0, MAX_CSV));
 }
 
-export async function runImport(source: string, seen: SeenStocks): Promise<AdminResult> {
+export async function runImport(source: string, seen: SeenStocks, keepCounted: boolean): Promise<AdminResult> {
   await requireAdmin();
   try {
-    const { total, updated, skipped } = await importProducts(source.slice(0, MAX_CSV), seen);
+    const { total, updated, skipped } = await importProducts(source.slice(0, MAX_CSV), seen, keepCounted);
     revalidateTag(CATALOG_TAG);
     refresh();
     return { ok: true, message: `${total} produits enregistrés, dont ${updated} mis à jour.${skipped ? ` Lignes écartées : ${skipped}.` : ""}` };

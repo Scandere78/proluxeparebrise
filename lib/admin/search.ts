@@ -39,7 +39,7 @@ export async function searchAdmin(raw: string, site?: Site): Promise<SearchHit[]
       orderBy: { issuedAt: "desc" },
       take: PER_GROUP,
     }),
-    withShop
+    !site || site === "CENTRALE"
       ? db.order.findMany({
           where: { OR: [...orderNumber, { customer }] },
           include: { customer: { select: { name: true } } },
@@ -49,7 +49,7 @@ export async function searchAdmin(raw: string, site?: Site): Promise<SearchHit[]
       : [],
     withShop
       ? db.product.findMany({
-          where: { OR: [{ name: contains }, { brand: contains }, { reference: contains }, { barcode: readCode(q) }] },
+          where: { category: site && { site }, OR: [{ name: contains }, { brand: contains }, { reference: contains }, { barcode: readCode(q) }] },
           omit: { description: true },
           include: { spot: true },
           orderBy: { updatedAt: "desc" },

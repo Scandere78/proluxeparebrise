@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { formatDateTime, formatDay } from "@/lib/format";
 import { toParisInput } from "@/lib/paris-time";
 import { getSettings } from "@/lib/settings";
+import { SITE_KEYS } from "@/lib/sites";
 
 const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
 const REQUESTS_SHOWN = 4;
@@ -26,7 +27,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
     }),
     db.appointment.findMany({ where: { site, status: "NOUVEAU" }, include, orderBy: { createdAt: "asc" }, take: REQUESTS_SHOWN }),
     db.appointment.count({ where: { site, status: "NOUVEAU" } }),
-    Promise.all((site ? [site] : (["PROLUXE", "CENTRALE"] as const)).map((key) => getSettings(key))),
+    Promise.all((site ? [site] : SITE_KEYS).map((key) => getSettings(key))),
   ]);
   const slots = settings.flatMap(({ hours }) => hours).filter((slot) => slot !== null);
   const openHour = Math.min(...slots.map((slot) => Number(slot.open.slice(0, 2))), 10);
@@ -58,7 +59,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <div className="mb-9 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="page-head mb-5">
         <h1 className="title title-lg">Calendrier</h1>
         <div className="flex items-center gap-1 max-md:order-last max-md:-ml-3 max-md:w-full">
           <Link href={`/admin/calendrier?jour=${week.previous}`} aria-label="Semaine précédente" className={arrow}>

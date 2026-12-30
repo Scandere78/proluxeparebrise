@@ -10,9 +10,9 @@ export const GIFTS = [
 const mapOf = (address: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Proluxe Pare-Brise, ${address}`)}`;
 
-/** Épône suit les réglages du back-office ; Rouen et les mobiles viennent du flyer. */
+/** Mézières suit les réglages du back-office ; Rouen et les mobiles viennent du flyer. */
 export const workshops = ({ addressLine, city, phone }: SettingsData) => [
-  { city: "Épône", address: [addressLine, city], phones: [phone, "06 26 61 72 01"], map: mapOf(`${addressLine}, ${city}`) },
+  { city: "Mézières-sur-Seine", address: [addressLine, city], phones: [phone, "06 26 61 72 01"], map: mapOf(`${addressLine}, ${city}`) },
   {
     city: "Rouen",
     address: ["33 rue Charles Muller", "76000 Rouen"],

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Empty, Filters, PageHead, Pager, SearchBox, StatusTabs } from "@/components/admin/list-parts";
-import { GarageDot } from "@/components/admin/plate";
+import { GarageLogo } from "@/components/admin/plate";
 import { readGarage } from "@/lib/admin/garage";
 import { INVOICE_TO_COLLECT, INVOICE_TO_GIVE, paging, plateSearch, readListParams } from "@/lib/admin/list";
 import { requireAdmin } from "@/lib/auth";
@@ -48,40 +48,58 @@ export default async function InvoicesPage({ searchParams }: Props) {
         <SearchBox base="/admin/factures" params={params} placeholder="Client, numéro ou plaque" />
       </Filters>
       {owed._count > 0 && params.statut !== "avoirs" && (
-        <p className="mb-4 text-lg">
+        <p className="border-b border-line py-3">
           <b className="tabular-nums">{formatEuros((owed._sum.totalCents ?? 0) - (owed._sum.depositCents ?? 0))}</b> à encaisser sur {owed._count}{" "}
           {owed._count > 1 ? "factures" : "facture"}
         </p>
       )}
       {invoices.length ? (
-        <ul className="divide-y divide-line">
-          {invoices.map((invoice) => (
-            <li key={invoice.id}>
-              <Link href={`/admin/factures/${invoice.id}`} className="row">
-                <GarageDot site={invoice.site} />
-                <span className="min-w-0 flex-1">
-                  <span className="row-title">{invoice.buyerName}</span>
-                  <span className="row-detail tabular-nums">
-                    {invoice.number}, {date.format(invoice.issuedAt)}
-                  </span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block font-bold tabular-nums">{formatEuros(invoice.totalCents)}</span>
-                  <span className="text-dim">
-                    {invoice.creditedById ? (
-                      "Annulée"
-                    ) : (
-                      <>
-                        {invoice.sentAt ? "Envoyée" : invoice.handedAt ? "Remise" : <b className="font-semibold text-ink">À envoyer</b>}
-                        {invoice.kind === "FACTURE" && (invoice.paidAt ? ", encaissée" : <b className="font-semibold text-ink">, à encaisser</b>)}
-                      </>
-                    )}
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <table className="grid-table">
+          <thead>
+            <tr>
+              {!garage && (
+                <th scope="col" className="w-10">
+                  <span className="sr-only">Site</span>
+                </th>
+              )}
+              <th scope="col" className="max-sm:hidden">Numéro</th>
+              <th scope="col" className="max-md:hidden">Date</th>
+              <th scope="col">Client</th>
+              <th scope="col" className="max-xl:hidden">Voiture</th>
+              <th scope="col" className="max-lg:hidden">Envoi</th>
+              <th scope="col" className="max-md:hidden">Règlement</th>
+              <th scope="col" className="is-number">Total TTC</th>
+            </tr>
+          </thead>
+          <tbody>
+            {invoices.map((invoice) => {
+              const sent = invoice.sentAt ? "Envoyée" : invoice.handedAt ? "Remise" : <b>À envoyer</b>;
+              const paid = invoice.creditedById ? "Annulée" : invoice.kind === "AVOIR" ? "Avoir" : invoice.paidAt ? "Encaissée" : <b>À encaisser</b>;
+              return (
+                <tr key={invoice.id}>
+                  {!garage && (
+                    <td>
+                      <GarageLogo site={invoice.site} />
+                    </td>
+                  )}
+                  <td className="whitespace-nowrap tabular-nums max-sm:hidden">{invoice.number}</td>
+                  <td className="whitespace-nowrap tabular-nums max-md:hidden">{date.format(invoice.issuedAt)}</td>
+                  <td className="w-full">
+                    <Link href={`/admin/factures/${invoice.id}`} className="row-link">
+                      {invoice.buyerName}
+                    </Link>
+                    <span className="block text-dim sm:hidden">{invoice.number}</span>
+                    <span className="block md:hidden">{paid}</span>
+                  </td>
+                  <td className="whitespace-nowrap max-xl:hidden">{[invoice.vehicle, invoice.plate].filter(Boolean).join(", ")}</td>
+                  <td className="whitespace-nowrap max-lg:hidden">{invoice.creditedById ? "" : sent}</td>
+                  <td className="whitespace-nowrap max-md:hidden">{paid}</td>
+                  <td className="is-number whitespace-nowrap font-bold">{formatEuros(invoice.totalCents)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       ) : (
         <Empty>Aucune facture ici.</Empty>
       )}

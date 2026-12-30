@@ -2,7 +2,7 @@ import { Camera, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { ProductImage } from "@/components/centrale/product-image";
 import { spotCode } from "@/lib/barcode";
-import { productLabel, tyreSize } from "@/lib/format";
+import { formatEuros, productLabel, tyreSize } from "@/lib/format";
 import type { Part } from "@/lib/storage";
 
 type Props = {
@@ -47,8 +47,9 @@ export function PartView({ part, waiting, busy, sending, onMove, onTakeOut, onSt
         <div className="min-w-0">
           <p className="break-words text-2xl font-bold leading-tight">{part.reference ?? "Sans référence"}</p>
           <p className="mt-1 text-lg font-semibold leading-snug">{productLabel(part)}</p>
+          {part.priceCents > 0 && <p className="price mt-2 text-3xl">{formatEuros(part.priceCents)}</p>}
           <Link href={`/admin/produits/${part.id}`} className="inline-block py-2.5 underline">
-            Ouvrir la fiche
+            {part.priceCents ? "Ouvrir la fiche" : "Mettre un prix"}
           </Link>
         </div>
       </div>

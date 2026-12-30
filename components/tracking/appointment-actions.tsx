@@ -7,7 +7,7 @@ import { useAnswer } from "@/components/tracking/use-answer";
 import type { OpenDay } from "@/lib/slots";
 
 /** Déplacer ou annuler, sans appeler. */
-export function AppointmentActions({ token, hasDate, canPick }: { token: string; hasDate: boolean; canPick: boolean }) {
+export function AppointmentActions({ token, isPart, hasDate, canPick }: { token: string; isPart: boolean; hasDate: boolean; canPick: boolean }) {
   const { answer, pending, run } = useAnswer();
   const [open, setOpen] = useState<"slot" | "cancel" | null>(null);
   const [days, setDays] = useState<OpenDay[] | null>(null);
@@ -27,7 +27,7 @@ export function AppointmentActions({ token, hasDate, canPick }: { token: string;
           </button>
         )}
         <button type="button" onClick={() => setOpen("cancel")} aria-expanded={open === "cancel"} className="link min-h-11">
-          Annuler ce rendez-vous
+          {isPart ? "Annuler cette demande" : "Annuler ce rendez-vous"}
         </button>
       </div>
       {open === "slot" && (
@@ -56,7 +56,7 @@ export function AppointmentActions({ token, hasDate, canPick }: { token: string;
       )}
       {open === "cancel" && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <p className="mr-3">Votre place sera rendue à un autre client.</p>
+          <p className="mr-3">{isPart ? "On arrête de chercher la pièce." : "Votre place sera rendue à un autre client."}</p>
           <button type="button" disabled={pending} onClick={() => run(() => cancelMine(token))} className="btn btn-action">
             {pending ? "Un instant" : "Oui, annuler"}
           </button>

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Package } from "lucide-react";
 import { tyreSize } from "@/lib/format";
 import { productVisual } from "@/lib/visuals";
 
@@ -42,7 +43,7 @@ export function ProductImage({ product, sizes, priority }: Props) {
   }
   const src = photo ? `/media/${photo.id}` : productVisual(product);
   return (
-    <div className="relative aspect-square overflow-hidden rounded-md bg-mist">
+    <div className="relative aspect-square overflow-hidden rounded-md bg-mist [container-type:inline-size]">
       {src ? (
         <Image
           src={src}
@@ -53,8 +54,10 @@ export function ProductImage({ product, sizes, priority }: Props) {
           className={`transition-transform duration-300 ease-out group-hover:scale-[1.03] ${photo ? "object-cover" : "object-contain p-[12%]"}`}
         />
       ) : (
-        <span className="absolute inset-0 grid place-items-center px-4 text-center text-sm font-bold text-dim">
-          Photo sur demande
+        <span className="absolute inset-0 grid place-items-center text-center text-sm font-bold text-dim">
+          {/* Dans une vignette, la phrase ne tient pas. */}
+          <Package aria-hidden className="size-6 [@container(min-width:8rem)]:hidden" />
+          <span className="hidden px-4 [@container(min-width:8rem)]:block">Photo sur demande</span>
         </span>
       )}
     </div>

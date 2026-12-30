@@ -7,13 +7,16 @@ import { Connections } from "@/components/admin/connections";
 import { LoanCars } from "@/components/admin/loan-cars";
 import { HoursField } from "@/components/admin/hours-field";
 import { PasswordForm } from "@/components/admin/password-form";
+import { Shelves } from "@/components/admin/shelves";
 import { SignOut } from "@/components/admin/sign-out";
 import { readGarage } from "@/lib/admin/garage";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isMailReady } from "@/lib/mail";
 import { getSettings } from "@/lib/settings";
-import { SITES } from "@/lib/sites";
+import { SITE_KEYS, SITES } from "@/lib/sites";
+import { SITE_LABEL } from "@/lib/admin/labels";
+import { TO_SORT } from "@/lib/unnamed";
 import { siteSchema } from "@/lib/validation";
 
 type Props = { searchParams: Promise<{ site?: string }> };
@@ -21,19 +24,28 @@ type Props = { searchParams: Promise<{ site?: string }> };
 export default async function SettingsPage({ searchParams }: Props) {
   await requireAdmin();
   const site = siteSchema.safeParse((await searchParams).site).data ?? (await readGarage()) ?? "PROLUXE";
-  const [settings, issuer] = await Promise.all([getSettings(site), db.issuer.findUnique({ where: { site } })]);
+  const [settings, issuer, shops] = await Promise.all([
+    getSettings(site),
+    db.issuer.findUnique({ where: { site } }),
+    // Le pare-brise n'a pas de rayon.
+    site === "PROLUXE" ? [] : db.category.findMany({ where: { slug: { not: TO_SORT.slug } }, select: { id: true, name: true, site: true, _count: { select: { products: true } } } }),
+  ]);
 
   return (
     <>
-      <h1 className="title title-lg">Réglages</h1>
-      <nav aria-label="Garage à régler" className="segments mt-6">
-        {(["PROLUXE", "CENTRALE"] as const).map((key) => (
+      <div className="page-head">
+        <h1 className="title title-lg">Réglages</h1>
+      </div>
+      <nav aria-label="Site à régler" className="toolbar segments no-scrollbar">
+        {SITE_KEYS.map((key) => (
           <Link key={key} href={`/admin/reglages?site=${key}`} aria-current={key === site ? "true" : undefined}>
-            {SITES[key].name}
+            {SITE_LABEL[key]}
           </Link>
         ))}
       </nav>
-      <AdminForm key={site} action={saveSettings} className="mt-8 grid gap-5 sm:grid-cols-2">
+      <section className="setting">
+        <h2 className="title title-md">Le site</h2>
+        <AdminForm key={site} action={saveSettings} className="grid gap-5 sm:grid-cols-2">
         <input type="hidden" name="site" value={site} />
         <AdminInput label="Téléphone" name="phone" type="tel" defaultValue={settings.phone} />
         <AdminInput label="E-mail" name="email" type="email" defaultValue={settings.email} />
@@ -88,7 +100,7 @@ export default async function SettingsPage({ searchParams }: Props) {
           name="rates"
           rows={6}
           defaultValue={settings.rates}
-          hint="Un prix par ligne, exemple : Pneu runflat : 30 € par pneu. Vide, la grille disparaît du site."
+          hint="Un prix par ligne, exemple : Pneu runflat : 30 € par pneu. Une ligne sans prix, « Batteries : », fait un titre. Vide, la grille disparaît du site."
           className="sm:col-span-2"
         />
         <AdminInput
@@ -103,31 +115,40 @@ export default async function SettingsPage({ searchParams }: Props) {
           <SubmitButton>Mettre le site à jour</SubmitButton>
           <FormStatus />
         </div>
-      </AdminForm>
-      <section id="pret" className="mt-20 border-t border-line pt-12">
-        <h2 className="title title-md mb-6">Voitures de prêt</h2>
+        </AdminForm>
+      </section>
+      {shops.length > 0 && (
+        <section id="rayons" className="setting">
+          <h2 className="title title-md">Rayons</h2>
+          <Shelves categories={shops} />
+        </section>
+      )}
+      <section id="pret" className="setting">
+        <h2 className="title title-md">Voitures de prêt</h2>
         <LoanCars key={site} site={site} />
       </section>
-      <section id="branchements" className="mt-20 border-t border-line pt-12">
-        <h2 className="title title-md mb-6">Branchements</h2>
+      <section id="branchements" className="setting">
+        <h2 className="title title-md">Branchements</h2>
         <Connections />
       </section>
-      <section id="factures" className="mt-20 border-t border-line pt-12">
-        <h2 className="title title-md">Factures de {SITES[site].name}</h2>
-        <p className="mb-8 mt-2 max-w-prose text-dim">
+      <section id="factures" className="setting">
+        <h2 className="title title-md">Factures</h2>
+        <div>
+        <p className="mb-6 max-w-prose">
           Imprimé sur chaque facture. Vérifiez ces lignes avec votre comptable ou votre extrait Kbis avant la première.{" "}
           {isMailReady(site)
             ? "La boîte mail est reliée, l'envoi automatique fonctionne."
             : "La boîte mail n'est pas encore reliée : les factures se créent, mais ne partent pas toutes seules."}
         </p>
         <IssuerForm key={site} site={site} issuer={issuer} />
+        </div>
       </section>
-      <section className="mt-20 border-t border-line pt-12">
-        <h2 className="title title-md mb-6">Mot de passe</h2>
+      <section className="setting">
+        <h2 className="title title-md">Mot de passe</h2>
         <PasswordForm />
       </section>
-      <div className="mt-14 flex flex-wrap items-center gap-4 border-t border-line pt-8 max-md:hidden">
-        <Link href={site === "PROLUXE" ? "/" : "/centrale-des-pneus"} className="btn btn-line">
+      <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6 max-md:hidden">
+        <Link href={SITES[site].home} className="btn btn-line">
           Voir le site
         </Link>
         <SignOut />

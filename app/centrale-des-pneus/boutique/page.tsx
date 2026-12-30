@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ProductCard } from "@/components/centrale/product-card";
 import { ShopFilters } from "@/components/centrale/shop-filters";
+import { ShopPager } from "@/components/centrale/shop-pager";
 import { filtersSchema, getCategories, getTyreSizes, PAGE_SIZE, searchProducts } from "@/lib/catalog";
 import { bookingFor } from "@/lib/centrale-content";
 import { SHOP_PATH } from "@/lib/sites";
@@ -19,8 +20,8 @@ export default async function ShopPage({ searchParams }: Props) {
   const raw = await searchParams;
   const filters = filtersSchema.parse(raw);
   const [{ products, total }, categories, sizes] = await Promise.all([
-    searchProducts(filters),
-    getCategories(),
+    searchProducts("CENTRALE", filters),
+    getCategories("CENTRALE"),
     getTyreSizes(),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -71,23 +72,7 @@ export default async function ShopPage({ searchParams }: Props) {
             </Link>
           </div>
         )}
-        {pages > 1 && (
-          <nav aria-label="Pages" className="mt-14 flex items-center justify-center gap-6">
-            {filters.page > 1 && (
-              <Link href={pageHref(filters.page - 1)} className="btn btn-line">
-                Précédent
-              </Link>
-            )}
-            <span className="tabular-nums">
-              Page {filters.page} sur {pages}
-            </span>
-            {filters.page < pages && (
-              <Link href={pageHref(filters.page + 1)} className="btn btn-line">
-                Suivant
-              </Link>
-            )}
-          </nav>
-        )}
+        <ShopPager page={filters.page} pages={pages} hrefOf={pageHref} />
       </div>
     </>
   );

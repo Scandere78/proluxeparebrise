@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { submitInvoice } from "@/app/actions/admin-invoices";
 import { AdminForm, AdminInput, AdminSelect, FormStatus, SubmitButton } from "@/components/admin/admin-form";
+import { IdentityCheck } from "@/components/admin/identity-check";
 import { InvoiceLines, type DraftLine, type PriceBook } from "@/components/admin/invoice-lines";
+import { InvoiceSentence } from "@/components/admin/invoice-sentence";
 import { InvoiceSheet } from "@/components/admin/invoice-sheet";
+import { sameBuyer } from "@/lib/buyer-name";
 import { formatEuros } from "@/lib/format";
 import type { Site } from "@/lib/generated/prisma/enums";
+import type { InvoiceDraft } from "@/lib/invoice-draft";
 import type { InvoiceLine } from "@/lib/invoice-math";
 import { PAYMENT_METHODS, type IssuerData } from "@/lib/invoice-schemas";
 import { parseEuros } from "@/lib/validation";
@@ -30,15 +34,31 @@ export type InvoiceDefaults = {
   refundedCents: number;
 };
 
-type Props = { defaults: InvoiceDefaults; seller: IssuerData; book: PriceBook; today: string };
+type Props = {
+  defaults: InvoiceDefaults;
+  seller: IssuerData;
+  /** Première facture du garage : son identité vient du registre et attend son accord. */
+  confirmSeller: boolean;
+  /** L'IA est reliée : une phrase peut remplir le formulaire. */
+  canDescribe: boolean;
+  book: PriceBook;
+  today: string;
+};
+
+/** Les champs qu'une phrase peut remplir. */
+const DESCRIBED = ["buyerName", "buyerAddress", "buyerEmail", "buyerSiren", "vehicle", "plate", "vin", "firstRegistration", "serviceDate", "paymentMethod", "depositCents"];
 
 /** « 2026-12-26 » à midi : le jour reste le même dans tous les fuseaux. */
 const noon = (day: string) => (/^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(`${day}T12:00:00Z`) : null);
 
-export function InvoiceForm({ defaults, seller, book, today }: Props) {
+export function InvoiceForm({ defaults, seller, confirmSeller, canDescribe, book, today }: Props) {
   // Gardé d'un envoi à l'autre : recommencer après une coupure ne crée pas une seconde facture.
   const [id] = useState(defaults.id);
 
+  const fieldsBox = useRef<HTMLDivElement>(null);
+  const filled = useRef<InvoiceDraft["fields"]>({});
+  const hasTypedLines = useRef(false);
+  const [described, setDescribed] = useState({ turn: 0, lines: defaults.lines });
   const [lines, setLines] = useState<InvoiceLine[]>([]);
   const [payment, setPayment] = useState({ paymentMethod: "", depositCents: defaults.paidCents });
   const [typed, setTyped] = useState({
@@ -73,17 +93,55 @@ export function InvoiceForm({ defaults, seller, book, today }: Props) {
     });
   }
 
+  /**
+   * Chaque phrase décrit toute la facture : ce qu'elle dit remplace, et ce que la phrase d'avant avait rempli s'en va.
+   * Si le client change, tout repart de zéro, sinon l'e-mail ou l'adresse du premier resterait sur la facture du second.
+   */
+  function fill(draft: InvoiceDraft) {
+    const hasNewLines = draft.lines.length > 0 || described.turn > 0;
+    if (hasNewLines && hasTypedLines.current && !window.confirm("Remplacer les lignes que vous avez modifiées ?")) return false;
+
+    const find = (name: string) => fieldsBox.current?.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`);
+    const before = filled.current;
+    const buyer = find("buyerName")?.value.trim();
+    // Sur une fiche ouverte, le serveur a déjà vérifié que c'est le même client.
+    const isAnotherBuyer = !defaults.customerId && !!buyer && (draft.fields.buyerName ? !sameBuyer(buyer, draft.fields.buyerName) : buyer === before.buyerName);
+    for (const name of DESCRIBED) {
+      const input = find(name);
+      if (!input) continue;
+      const value = draft.fields[name];
+      if (value === undefined && !isAnotherBuyer && (before[name] === undefined || input.value !== before[name])) continue;
+      input.value = value ?? (input instanceof HTMLInputElement ? input.defaultValue : "");
+      // Comme une frappe : l'aperçu se met à jour et le message d'erreur du champ s'en va.
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    filled.current = draft.fields;
+
+    if (hasNewLines) {
+      hasTypedLines.current = false;
+      setDescribed(({ turn }) => ({ turn: turn + 1, lines: draft.lines.length ? draft.lines : defaults.lines }));
+    }
+    return true;
+  }
+
   return (
-    <AdminForm action={submitInvoice} className="grid items-start gap-12 xl:grid-cols-[25rem_minmax(0,1fr)] xl:gap-12">
-      <div onInput={preview} className="[&>section+section]:mt-12">
+    <AdminForm action={submitInvoice} className="grid items-start gap-8 pt-6 xl:grid-cols-[27rem_minmax(0,1fr)] xl:gap-10">
+      <div ref={fieldsBox} onInput={preview} className="[&>section+section]:mt-7 [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-6">
       <input type="hidden" name="id" value={id} />
       {(["site", "customerId", "orderId"] as const).map((name) => (
         <input key={name} type="hidden" name={name} value={defaults[name]} />
       ))}
 
-      <section>
+      {canDescribe && (
+        <section>
+          <h2 className="title title-md mb-4">Décrire la facture</h2>
+          <InvoiceSentence site={defaults.site} buyer={defaults.customerId && defaults.buyerName} onRead={fill} />
+        </section>
+      )}
+
+      <section onInput={() => { hasTypedLines.current = true; }}>
         <h2 className="title title-md mb-4">Ce qui est facturé</h2>
-        <InvoiceLines first={defaults.lines} book={book} onChange={setLines} />
+        <InvoiceLines key={described.turn} keepBlank={described.turn > 0} first={described.lines} book={book} onChange={setLines} />
       </section>
 
       <section>
@@ -143,7 +201,7 @@ export function InvoiceForm({ defaults, seller, book, today }: Props) {
 
       </div>
 
-      <div className="xl:sticky xl:top-8">
+      <div className="xl:sticky xl:top-6">
         <InvoiceSheet
           site={defaults.site}
           isCredit={false}
@@ -156,6 +214,7 @@ export function InvoiceForm({ defaults, seller, book, today }: Props) {
           lines={lines}
         />
         <div className="mt-5 grid gap-2.5">
+          {confirmSeller && <IdentityCheck site={defaults.site} />}
           <SubmitButton name="send" value="oui">
             Créer et envoyer par mail
           </SubmitButton>

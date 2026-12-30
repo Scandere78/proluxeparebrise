@@ -3,7 +3,7 @@ import { SITES } from "@/lib/sites";
 
 type Letter = { site: Site; hello: string; lines: string[]; button?: { label: string; url: string }; end?: string[] };
 
-const COLOR = { PROLUXE: "#c80f18", CENTRALE: "#0065b2" } as const;
+const COLOR = { PROLUXE: "#c80f18", CENTRALE: "#0065b2", PIECES: "#0065b2" } as const;
 const escape = (value: string) =>
   value.replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`).replace(/\n/g, "<br>");
 

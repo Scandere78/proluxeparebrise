@@ -6,14 +6,18 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { addPart, linkBarcode, moveOne, openPart, placePart, scan } from "@/app/actions/admin-storage";
 import type { AdminResult } from "@/app/actions/admin";
-import { AdminForm, AdminInput, FormStatus, SubmitButton } from "@/components/admin/admin-form";
 import { attempt } from "@/components/admin/attempt";
-import { CategoryField } from "@/components/admin/category-field";
+import type { Category } from "@/components/admin/category-field";
 import { useAnnounce } from "@/components/admin/notice";
+import type { PartAnswer } from "@/app/api/piece/route";
 import { sendPhoto } from "@/components/admin/send-photo";
+import { askPart } from "@/components/admin/storage/ask-part";
 import { Cabinets } from "@/components/admin/storage/cabinets";
 import { CameraScanner } from "@/components/admin/storage/camera-scanner";
+import { NewPart } from "@/components/admin/storage/new-part";
 import { PartView } from "@/components/admin/storage/part-view";
+import { useScannerKeys } from "@/components/admin/storage/use-scanner-keys";
+import { WebPrices } from "@/components/admin/storage/web-prices";
 import { compact, isProductBarcode, readCode, spotBarcode, spotCode } from "@/lib/barcode";
 import { productLabel } from "@/lib/format";
 import type { Cabinet, Part, Spot } from "@/lib/storage";
@@ -37,9 +41,9 @@ function dropLeftover(raw: string) {
   return code && isProductBarcode(code) ? code : raw;
 }
 
-type Props = { cabinets: Cabinet[]; categories: { id: string; name: string }[]; start: Part | null; queue: { parts: Part[]; total: number } };
+type Props = { cabinets: Cabinet[]; categories: Category[]; start: Part | null; queue: { parts: Part[]; total: number }; canSearch: boolean };
 
-export function StoragePad({ cabinets, categories, start, queue: toStore }: Props) {
+export function StoragePad({ cabinets, categories, start, queue: toStore, canSearch }: Props) {
   const [state, setState] = useState<State>({ view: start ? { kind: "part", part: start, waiting: !start.spot } : { kind: "idle" }, barcode: null });
   const [camera, setCamera] = useState(false);
   const [sending, setSending] = useState<string[]>([]);
@@ -49,10 +53,20 @@ export function StoragePad({ cabinets, categories, start, queue: toStore }: Prop
   const aim = useRef<{ part: Part; resume: boolean } | null>(null);
   const [jobs, setJobs] = useState(0);
   const now = useRef(state);
+  const searched = useRef(new Set<string>());
   const line = useRef(Promise.resolve());
   const field = useRef<HTMLInputElement>(null);
   const announce = useAnnounce();
   const { view, barcode } = state;
+  /** Ce qu'internet dit de chaque code scanné. Vide tant que la réponse n'est pas là. */
+  const [answers, setAnswers] = useState<Record<string, PartAnswer | null>>({});
+  const found = barcode ? answers[barcode] : undefined;
+
+  async function search(code: string) {
+    setAnswers((all) => ({ ...all, [code]: null }));
+    const answer = await askPart({ code });
+    setAnswers((all) => ({ ...all, [code]: answer }));
+  }
   /** « A9 » mal tapé ne fait pas perdre la pièce qu'on a en main ; la référence « OC 90 » d'une autre boîte, si. */
   const looksLikeShelf = (code: string) => cabinets.some(({ name }) => new RegExp(`^${name}\\d{1,2}$`).test(compact(code)));
   const placing = view.kind === "part" && view.waiting;
@@ -139,7 +153,13 @@ export function StoragePad({ cabinets, categories, start, queue: toStore }: Prop
         case "parts":
           return show(found, kept);
         case "unknown":
-          if (found.isBarcode && (scanned || !orphan)) return show({ kind: "unknown", code: found.code }, found.code);
+          if (found.isBarcode && (scanned || !orphan)) {
+            if (canSearch && !searched.current.has(found.code)) {
+              searched.current.add(found.code);
+              void search(found.code);
+            }
+            return show({ kind: "unknown", code: found.code }, found.code);
+          }
           if (waiting && looksLikeShelf(found.code)) return announce({ ok: false, message: `Rien ne s'appelle « ${found.code} ».` });
           return show({ kind: "unknown", code: found.code }, kept);
       }
@@ -149,21 +169,7 @@ export function StoragePad({ cabinets, categories, start, queue: toStore }: Prop
     if (hasMouse()) field.current?.focus();
   }, []);
 
-  // La douchette tape comme un clavier : on l'écoute même quand le champ n'est pas choisi.
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      const target = event.target as HTMLElement;
-      if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1 || event.key === " ") return;
-      if (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || document.querySelector("dialog[open]")) return;
-      // Avant les raccourcis N et F : un code peut commencer par ces lettres.
-      event.stopImmediatePropagation();
-      field.current?.focus();
-      // Un mot oublié là ne se colle pas devant le code.
-      field.current?.select();
-    }
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  useScannerKeys(field);
 
   const pick = ({ id }: Part) =>
     enqueue(async () => {
@@ -184,7 +190,10 @@ export function StoragePad({ cabinets, categories, start, queue: toStore }: Prop
     aim.current = null;
     if (taken?.resume) setCamera(true);
     if (!taken || !file) return;
-    const { part } = taken;
+    await upload(taken.part, file);
+  }
+
+  async function upload(part: Part, file: File) {
     setSending((ids) => [...ids, part.id]);
     const sent = () => setSending((ids) => ids.filter((id) => id !== part.id));
     try {
@@ -211,12 +220,15 @@ export function StoragePad({ cabinets, categories, start, queue: toStore }: Prop
 
   const link = (part: Part, code: string) => enqueue(async () => void (await change(part.id, () => linkBarcode(part.id, code), !part.spot)));
   // Dans la même file que les scans : l'étagère scannée aussitôt attend que la pièce existe.
-  const add = (form: FormData) =>
+  const add = (form: FormData, label: File | null) =>
     new Promise<AdminResult>((resolve, reject) =>
       enqueue(async () => {
         try {
           const result = await addPart(form);
-          if (result.part) show({ kind: "part", part: result.part, waiting: true });
+          if (result.part) {
+            show({ kind: "part", part: result.part, waiting: true });
+            if (label) void upload(result.part, label);
+          }
           resolve(result);
         } catch (error) {
           reject(error);
@@ -344,29 +356,52 @@ export function StoragePad({ cabinets, categories, start, queue: toStore }: Prop
                 {view.code === barcode ? `Le code ${view.code} n'est encore sur aucune pièce.` : `Aucune pièce ne s'appelle « ${view.code} ».`}
               </p>
               {view.code === barcode && <p className="mt-1 text-dim">Déjà dans vos produits ? Tapez sa référence, le code sera retenu pour la prochaine fois.</p>}
-              <button type="button" onClick={() => show({ kind: "new", reference: view.code === barcode ? "" : view.code }, barcode)} className="btn btn-line mt-4">
+              {view.code === barcode && found !== undefined && (
+                <div role="status" className="mt-5">
+                  {found === null ? (
+                    <p className="font-bold">Recherche du nom et du prix. Vous pouvez continuer à scanner.</p>
+                  ) : "message" in found ? (
+                    <p>
+                      {found.message}{" "}
+                      <button type="button" onClick={() => void search(view.code)} className="min-h-11 font-bold underline">
+                        Réessayer
+                      </button>
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-2xl font-bold leading-tight">{found.hint.name}</p>
+                      <p className="mb-3 text-lg">{[found.hint.brand, found.hint.reference].filter(Boolean).join(" ")}</p>
+                      <WebPrices prices={found.hint.prices} />
+                      {found.known && (
+                        <button type="button" onClick={() => found.known && pick(found.known)} className="btn btn-action mt-4 w-full">
+                          Déjà dans vos produits : {found.known.reference}
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => show({ kind: "new", reference: view.code === barcode ? "" : view.code }, barcode)}
+                className={`btn mt-4 ${found && "hint" in found && !found.known ? "btn-action" : "btn-line"}`}
+              >
                 Ajouter cette pièce
               </button>
             </>
           )}
 
           {view.kind === "new" && (
-            <AdminForm action={add} className="grid grid-cols-2 gap-4">
-              {barcode && <p className="col-span-2 text-dim">Code-barres {barcode}</p>}
-              <input type="hidden" name="barcode" value={barcode ?? ""} />
-              <AdminInput label="Nom" name="name" autoFocus maxLength={120} placeholder="Filtre à huile" className="col-span-2" />
-              <AdminInput label="Référence" name="reference" maxLength={60} defaultValue={view.reference} />
-              <AdminInput label="Marque" name="brand" maxLength={60} />
-              <CategoryField categories={categories} />
-              <AdminInput label="Quantité" name="stock" inputMode="numeric" defaultValue={1} />
-              <div className="col-span-2 flex flex-wrap items-center gap-4">
-                <SubmitButton>Ajouter, puis ranger</SubmitButton>
-                <button type="button" onClick={() => show({ kind: "idle" })} className="min-h-12 font-bold underline">
-                  Annuler
-                </button>
-                <FormStatus />
-              </div>
-            </AdminForm>
+            <NewPart
+              barcode={barcode}
+              reference={view.reference}
+              hint={found && "hint" in found ? found.hint : null}
+              canRead={canSearch}
+              categories={categories}
+              onAdd={add}
+              onKnown={pick}
+              onCancel={() => show({ kind: "idle" })}
+            />
           )}
 
           {toStore.total > 0 && (view.kind === "idle" || (view.kind === "part" && !view.waiting && !barcode)) && (

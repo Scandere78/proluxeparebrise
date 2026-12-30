@@ -24,11 +24,12 @@ Font.registerHyphenationCallback((word) => [word]);
 
 // Lu ici : la librairie prend un chemin Windows (« C:\\… ») pour une adresse web.
 const readLogo = (site: Site) => readFileSync(file("public", SITES[site].logo.src));
-const LOGO = { PROLUXE: readLogo("PROLUXE"), CENTRALE: readLogo("CENTRALE") };
+const LOGO = { PROLUXE: readLogo("PROLUXE"), CENTRALE: readLogo("CENTRALE"), PIECES: readLogo("PIECES") };
 
 const COLOR = {
   PROLUXE: { main: "#E4121C", tint: "#FDE9EA" },
   CENTRALE: { main: "#0070C4", tint: "#E2F0FB" },
+  PIECES: { main: "#0070C4", tint: "#E2F0FB" },
 } as const;
 const RULE = "#C3D0DE";
 

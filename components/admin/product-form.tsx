@@ -7,7 +7,7 @@ import {
   FormStatus,
   SubmitButton,
 } from "@/components/admin/admin-form";
-import { CategoryField } from "@/components/admin/category-field";
+import { CategoryField, type Category } from "@/components/admin/category-field";
 import { SEASON_LABEL } from "@/lib/format";
 import type { Product } from "@/lib/generated/prisma/client";
 
@@ -22,7 +22,7 @@ const GradeSelect = ({ label, name, grades, value }: { label: string; name: stri
   </AdminSelect>
 );
 
-export function ProductForm({ product, categories }: { product?: Product; categories: { id: string; name: string }[] }) {
+export function ProductForm({ product, categories }: { product?: Product; categories: Category[] }) {
   return (
     <AdminForm action={saveProduct} className="grid gap-5 sm:grid-cols-6">
       {product && (

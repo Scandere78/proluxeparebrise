@@ -1,16 +1,19 @@
 import { randomUUID } from "node:crypto";
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { InvoiceForm, type InvoiceDefaults } from "@/components/admin/invoice-form";
 import { readGarage } from "@/lib/admin/garage";
 import { readPriceBook } from "@/lib/admin/price-book";
+import { isAiReady } from "@/lib/ai";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { Customer } from "@/lib/generated/prisma/client";
 import { toParisInput } from "@/lib/paris-time";
-import { SITES } from "@/lib/sites";
+import { SITE_KEYS, SITES } from "@/lib/sites";
 import { customerCode } from "@/lib/invoices";
 import { issuerSchema } from "@/lib/invoice-schemas";
+import { KNOWN_ISSUERS } from "@/lib/known-issuer";
 import { siteSchema } from "@/lib/validation";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -64,6 +67,12 @@ export default async function NewInvoicePage({ searchParams }: Props) {
   await requireAdmin();
   const params = await searchParams;
   const get = (name: string) => (typeof params[name] === "string" ? params[name] : "");
+  // Le site s'écrit dans l'adresse : en changer ailleurs ne vide pas une facture commencée.
+  if (!get("garage") && !get("commande")) {
+    const query = new URLSearchParams({ garage: (await readGarage()) ?? "PROLUXE" });
+    if (get("client")) query.set("client", get("client"));
+    redirect(`/admin/factures/nouvelle?${query}`);
+  }
   const defaults = await readDefaults(get);
   const [issuer, book] = await Promise.all([
     db.issuer.findUnique({ where: { site: defaults.site } }),
@@ -72,39 +81,38 @@ export default async function NewInvoicePage({ searchParams }: Props) {
 
   return (
     <>
-      <Link href="/admin/factures" className="link inline-block py-2">
-        Factures
-      </Link>
-      <h1 className="title title-lg mt-2">Nouvelle facture</h1>
+      <div className="page-head">
+        <h1 className="title title-lg mr-auto">Nouvelle facture</h1>
+        <Link href="/admin/factures" className="btn btn-line">
+          Toutes les factures
+        </Link>
+      </div>
       {defaults.orderId ? (
-        <p className="mb-10 mt-2 text-lg text-dim">{SITES[defaults.site].name}</p>
+        <p className="py-3">{SITES[defaults.site].name}</p>
       ) : (
-        <nav aria-label="Garage" className="segments mb-10 mt-5">
-          {(["PROLUXE", "CENTRALE"] as const).map((site) => (
+        <nav aria-label="Garage" className="toolbar segments">
+          {SITE_KEYS.map((site) => (
             <Link
               key={site}
               href={`/admin/factures/nouvelle?${new URLSearchParams({ garage: site, client: get("client") })}`}
               aria-current={site === defaults.site ? "true" : undefined}
               className="garage-choice"
             >
-              <Image {...SITES[site].logo} alt="" sizes="40px" className="size-10 object-contain" />
+              <Image {...SITES[site].logo} alt="" sizes="40px" className="size-9 object-contain" />
               {SITES[site].name}
             </Link>
           ))}
         </nav>
       )}
-      {issuer ? (
-        <InvoiceForm key={defaults.site} defaults={defaults} seller={issuerSchema.parse(issuer)} book={book} today={today()} />
-      ) : (
-        <div className="max-w-prose">
-          <p className="text-lg">
-            La loi demande le nom légal, le SIREN et la TVA du garage sur chaque facture. À remplir une seule fois.
-          </p>
-          <Link href={`/admin/reglages?site=${defaults.site}#factures`} className="btn btn-action mt-5">
-            Remplir ces informations
-          </Link>
-        </div>
-      )}
+      <InvoiceForm
+        key={defaults.site}
+        defaults={defaults}
+        seller={issuer ? issuerSchema.parse(issuer) : KNOWN_ISSUERS[defaults.site]}
+        confirmSeller={!issuer}
+        canDescribe={isAiReady() && !defaults.orderId}
+        book={book}
+        today={today()}
+      />
     </>
   );
 }

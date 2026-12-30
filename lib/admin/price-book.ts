@@ -7,7 +7,7 @@ import { invoiceLinesSchema } from "@/lib/invoice-math";
 
 const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
-/** Dernier prix pratiqué pour chaque désignation, puis les articles du stock pour La Centrale. */
+/** Dernier prix pratiqué pour chaque désignation, puis les articles en stock de sa boutique. */
 export async function readPriceBook(site: Site): Promise<PriceBook> {
   const [invoices, products] = await Promise.all([
     db.invoice.findMany({
@@ -16,10 +16,10 @@ export async function readPriceBook(site: Site): Promise<PriceBook> {
       select: { lines: true },
       take: 200,
     }),
-    site === "CENTRALE"
+    site !== "PROLUXE"
       ? db.product.findMany({
           // Une pièce reprise d'un fournisseur sans prix attend encore le sien.
-          where: { priceCents: { gt: 0 } },
+          where: { priceCents: { gt: 0 }, category: { site } },
           select: { brand: true, name: true, width: true, height: true, diameter: true, loadSpeed: true, priceCents: true },
           orderBy: { updatedAt: "desc" },
           take: 300,

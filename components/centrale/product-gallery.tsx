@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, type ComponentProps } from "react";
 import { ProductImage } from "@/components/centrale/product-image";
+import { productVisual } from "@/lib/visuals";
 
 export function ProductGallery({ product }: Pick<ComponentProps<typeof ProductImage>, "product">) {
   const [index, setIndex] = useState(0);
@@ -14,7 +15,7 @@ export function ProductGallery({ product }: Pick<ComponentProps<typeof ProductIm
         priority
         sizes="(min-width: 1024px) 40rem, 100vw"
       />
-      {!shown && <p className="mt-2 text-sm text-dim">Visuel d&apos;illustration, le modèle exact peut différer.</p>}
+      {!shown && productVisual(product) && <p className="mt-2 text-sm text-dim">Visuel d&apos;illustration, le modèle exact peut différer.</p>}
       {product.images.length > 1 && (
         <div className="mt-3 flex flex-wrap gap-3">
           {product.images.map(({ id }, i) => (

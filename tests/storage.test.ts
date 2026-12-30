@@ -195,7 +195,7 @@ describe("rangement", () => {
 
   it("une ligne dont le code est déjà pris est nommée, les autres passent", async () => {
     await part({ reference: "OC90", barcode: BOSCH });
-    const csv = `Nom;Référence;Rayon;Prix;Code barres\nFiltre X;OC 90;Filtres;5;${BOSCH}\nFiltre Y;R2;Filtres;6;`;
+    const csv = `Nom;Référence;Rayon;Prix;Code barres\nFiltre X;OC 91;Filtres;5;${BOSCH}\nFiltre Y;R2;Filtres;6;`;
     const preview = await previewProducts(csv);
     expect(preview).toMatchObject({ ready: 1, errors: [expect.stringContaining("OC90")] });
     expect(await importProducts(csv, preview.seen)).toEqual({ total: 1, updated: 0, skipped: 1 });

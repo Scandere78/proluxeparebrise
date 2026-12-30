@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  startTransition,
   useEffect,
   useOptimistic,
   useRef,
@@ -11,8 +10,7 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { moveAppointment } from "@/app/actions/admin-shop";
-import { useAnnounce } from "@/components/admin/notice";
+import { swallowNextClick, useMove, type Place } from "@/components/admin/calendar/use-move";
 import { clockOf, minutesOf, placeDay, shiftSlot, slotTime } from "@/lib/admin/calendar";
 import { SITE_LABEL } from "@/lib/admin/labels";
 import type { Site } from "@/lib/generated/prisma/enums";
@@ -31,7 +29,6 @@ export type BoardCar = {
   customer: string;
   wish: string;
 };
-type Place = Pick<BoardCar, "status" | "at" | "durationMin">;
 type OnGrid = BoardCar & { at: string };
 
 type Props = {
@@ -53,7 +50,6 @@ const DRAG_THRESHOLD = 5;
 const weekday = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: "UTC" });
 const longDay = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
-const TINT = { PROLUXE: "bg-[#ffdfdf] text-[#8a0f09]", CENTRALE: "bg-[#d6eafc] text-[#00468a]" };
 
 const isWaiting = (car: BoardCar) => car.status === "NOUVEAU";
 const isOnGrid = (car: BoardCar): car is OnGrid => !isWaiting(car) && car.at !== null;
@@ -66,10 +62,10 @@ function subscribeToMinutes(onChange: () => void) {
 
 /** La semaine de l'atelier. On glisse une voiture pour la déplacer, son bord bas pour l'allonger. */
 export function WeekBoard({ days, today, cars: saved, waiting, openHour, closeHour }: Props) {
-  const announce = useAnnounce();
   const [cars, patch] = useOptimistic(saved, (list, change: { id: string } & Place) =>
     list.map((car) => (car.id === change.id ? { ...car, ...change } : car)),
   );
+  const save = useMove(patch);
   const [drag, setDrag] = useState<{ id: string; place: Place | null; x: number; y: number } | null>(null);
   const layer = useRef<HTMLDivElement>(null);
   const stopDrag = useRef<(() => void) | null>(null);
@@ -100,20 +96,7 @@ export function WeekBoard({ days, today, cars: saved, waiting, openHour, closeHo
 
   function move(id: string, from: Place, to: Place) {
     if (from.at === to.at && from.durationMin === to.durationMin && from.status === to.status) return;
-    startTransition(async () => {
-      patch({ id, ...to });
-      try {
-        const result = await moveAppointment({ id, seen: movable(from), next: movable(to) });
-        const message = result.ok && to.at ? `${longDay.format(noon(to.at.slice(0, 10)))}, ${clockOf(to.at)}` : result.message;
-        announce({
-          ok: result.ok,
-          message: message.charAt(0).toUpperCase() + message.slice(1),
-          undo: result.ok ? () => move(id, to, from) : undefined,
-        });
-      } catch {
-        announce({ ok: false, message: "La réponse n'est pas arrivée. Vérifiez la connexion." });
-      }
-    });
+    save(id, from, to);
   }
 
   function grab(event: ReactPointerEvent<HTMLElement>, car: BoardCar, mode: "move" | "resize") {
@@ -173,7 +156,9 @@ export function WeekBoard({ days, today, cars: saved, waiting, openHour, closeHo
     const onKey = (key: globalThis.KeyboardEvent) => {
       if (key.key !== "Escape") return;
       key.preventDefault();
+      const moved = place !== null;
       stop();
+      if (moved) swallowNextClick(justDragged);
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -225,7 +210,7 @@ export function WeekBoard({ days, today, cars: saved, waiting, openHour, closeHo
                   draggable={false}
                   onPointerDown={(event) => grab(event, car, "move")}
                   onClickCapture={swallowClick}
-                  className={`block h-full rounded-tile px-5 py-4 leading-snug md:cursor-grab ${TINT[car.site]} ${
+                  className={`block h-full rounded-tile px-5 py-4 leading-snug bg-line md:cursor-grab ${
                     drag?.id === car.id ? "opacity-40" : ""
                   }`}
                 >
@@ -305,7 +290,7 @@ export function WeekBoard({ days, today, cars: saved, waiting, openHour, closeHo
                     onClickCapture={swallowClick}
                     onKeyDown={(event) => onBlockKey(event, car)}
                     className={`block h-full overflow-hidden rounded-lg px-2.5 text-sm leading-[1.35] ${height >= 40 ? "py-1.5" : "py-[3px]"} ${
-                      car.status === "TERMINE" ? "bg-mist text-dim" : `md:cursor-grab ${TINT[car.site]}`
+                      car.status === "TERMINE" ? "bg-mist text-dim" : "bg-line md:cursor-grab"
                     } ${isHeld ? "shadow-[0_10px_26px_rgb(20_22_40/.22)]" : ""}`}
                   >
                     <span className="block truncate font-bold">{car.title || car.plate || car.customer}</span>
@@ -352,7 +337,7 @@ export function WeekBoard({ days, today, cars: saved, waiting, openHour, closeHo
       {held && !drag.place && (
         <p
           aria-hidden
-          className={`pointer-events-none fixed z-50 max-w-56 -translate-x-1/2 -translate-y-1/2 truncate rounded-lg px-4 py-2 font-bold shadow-[0_10px_26px_rgb(20_22_40/.22)] ${TINT[held.site]}`}
+          className={`pointer-events-none fixed z-50 max-w-56 -translate-x-1/2 -translate-y-1/2 truncate rounded-lg px-4 py-2 bg-line font-bold shadow-[0_10px_26px_rgb(20_22_40/.22)]`}
           style={{ left: drag.x, top: drag.y }}
         >
           {held.title || held.customer}
@@ -381,7 +366,7 @@ export function WeekBoard({ days, today, cars: saved, waiting, openHour, closeHo
                     <Link
                       scroll={false} href={`/admin/rendez-vous/${car.id}`}
                       className={`grid grid-cols-[4.25rem_1fr] rounded-xl px-4 py-3 leading-snug ${
-                        car.status === "TERMINE" ? "bg-mist text-dim" : TINT[car.site]
+                        car.status === "TERMINE" ? "bg-mist text-dim" : "bg-line"
                       }`}
                     >
                       <span className="font-bold tabular-nums">{clockOf(car.at)}</span>
@@ -401,9 +386,4 @@ export function WeekBoard({ days, today, cars: saved, waiting, openHour, closeHo
       </ol>
     </div>
   );
-}
-
-/** Une voiture terminée ne se déplace pas : `grab` et le clavier l'écartent avant d'arriver ici. */
-function movable({ status, at, durationMin }: Place) {
-  return { status: status === "NOUVEAU" ? ("NOUVEAU" as const) : ("CONFIRME" as const), at, durationMin };
 }

@@ -4,7 +4,7 @@ import { OpenNow } from "@/components/site/open-now";
 import { telHref } from "@/lib/format";
 import type { Site } from "@/lib/generated/prisma/enums";
 import { workshops } from "@/lib/proluxe-content";
-import { SITES, TERMS_PATH, WITHDRAW_PATH } from "@/lib/sites";
+import { SITE_KEYS, SITES, TERMS_PATH, WITHDRAW_PATH } from "@/lib/sites";
 import type { SettingsData } from "@/lib/validation";
 
 export function mapsHref(site: Site, settings: SettingsData) {
@@ -12,14 +12,13 @@ export function mapsHref(site: Site, settings: SettingsData) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
-/** La seule fin de page des deux sites : appeler, venir, et les liens. Rien n'y est dit deux fois. */
+/** La seule fin de page des trois sites : appeler, venir, et les liens. Rien n'y est dit deux fois. */
 export function SiteFooter({ site, settings }: { site: Site; settings: SettingsData }) {
-  const { nav, call, booking, name, neighbour } = SITES[site];
-  const other = SITES[site === "PROLUXE" ? "CENTRALE" : "PROLUXE"];
+  const { nav, call, booking, bookingLabel, name, neighbour } = SITES[site];
   const places =
     site === "PROLUXE"
       ? workshops(settings)
-      : [{ city: "L'atelier", address: [settings.addressLine, settings.city], phones: [], map: mapsHref(site, settings) }];
+      : [{ city: site === "PIECES" ? "Le magasin" : "L'atelier", address: [settings.addressLine, settings.city], phones: [], map: mapsHref(site, settings) }];
 
   return (
     <footer className="site-end on-dark">
@@ -61,7 +60,7 @@ export function SiteFooter({ site, settings }: { site: Site; settings: SettingsD
                 <HoursList hours={settings.hours} />
               </div>
               <Link href={booking} className="link mt-1 inline-block py-1">
-                Prendre rendez-vous
+                {bookingLabel}
               </Link>
             </div>
           </div>
@@ -69,9 +68,11 @@ export function SiteFooter({ site, settings }: { site: Site; settings: SettingsD
 
         <p className="end-neighbour">
           {neighbour}{" "}
-          <Link href={other.home} className="link whitespace-nowrap">
-            Voir {other.name}
-          </Link>
+          {SITE_KEYS.filter((key) => key !== site).map((key) => (
+            <Link key={key} href={SITES[key].home} className="link mr-6 inline-block whitespace-nowrap py-1">
+              {SITES[key].name}
+            </Link>
+          ))}
         </p>
 
         <nav aria-label="Pied de page" className="end-links">

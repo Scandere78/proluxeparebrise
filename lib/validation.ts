@@ -40,7 +40,7 @@ const contactFields = {
   message: text(1000),
 };
 
-export const siteSchema = z.enum(["PROLUXE", "CENTRALE"]);
+export const siteSchema = z.enum(["PROLUXE", "CENTRALE", "PIECES"]);
 
 export const appointmentSchema = z
   .object({
@@ -58,6 +58,7 @@ export const appointmentSchema = z
     path: ["service"],
     message: "Choisissez une prestation",
   })
+  .refine((v) => v.site !== "PIECES" || v.message.length > 1, { path: ["message"], message: "Dites-nous quelle pièce chercher" })
   .refine((v) => !v.byWriting || v.email !== "", { path: ["email"], message: "Il nous faut votre e-mail pour vous écrire" });
 
 export const orderSchema = z.object({
@@ -104,6 +105,20 @@ export const parseRates = (rates: string) =>
     return match ? [{ label: match[1], price: match[2] }] : [];
   });
 
+/** « Batteries : », sans prix derrière, range les lignes qui suivent sous un titre. */
+const RATE_TITLE = /^\s*(\S[^:]*?)\s*:\s*$/;
+
+/** Les lignes écrites avant le premier titre n'entrent dans aucun groupe. */
+export function rateGroups(rates: string) {
+  const groups: { title: string; lines: ReturnType<typeof parseRates> }[] = [];
+  for (const line of rates.split("\n")) {
+    const title = RATE_TITLE.exec(line)?.[1];
+    if (title) groups.push({ title, lines: [] });
+    else groups.at(-1)?.lines.push(...parseRates(line));
+  }
+  return groups.filter(({ lines }) => lines.length);
+}
+
 export const settingsSchema = z.object({
   phone: phone.transform(formatPhone),
   email: z.email("Adresse e-mail incomplète").max(160),
@@ -124,7 +139,7 @@ export const settingsSchema = z.object({
   ]),
   googleRating: z.union([z.literal(""), z.string().regex(/^[1-5](,\d)?$/, "Exemple : 4,9")]),
   googleCount: z.coerce.number().int().min(0).max(100_000),
-  rates: text(1500).refine((value) => value.split("\n").every((line) => !line.trim() || RATE.test(line)), {
+  rates: text(3000).refine((value) => value.split("\n").every((line) => !line.trim() || RATE.test(line) || RATE_TITLE.test(line)), {
     error: "Une ligne par prix, exemple : Pneu 10 à 19 pouces : 25 €",
   }),
 });

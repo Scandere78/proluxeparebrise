@@ -7,7 +7,7 @@ import { ProductForm } from "@/components/admin/product-form";
 import { requireAdmin } from "@/lib/auth";
 import { spotCode } from "@/lib/barcode";
 import { db } from "@/lib/db";
-import { SHOP_PATH } from "@/lib/sites";
+import { productPath } from "@/lib/sites";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ nouveau?: string }> };
 
@@ -17,12 +17,12 @@ export default async function EditProductPage({ params, searchParams }: Props) {
   const [found, categories] = await Promise.all([
     db.product.findUnique({
       where: { id },
-      include: { spot: true, images: { select: { id: true }, orderBy: { position: "asc" } } },
+      include: { spot: true, category: { select: { site: true } }, images: { select: { id: true }, orderBy: { position: "asc" } } },
     }),
-    db.category.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }], select: { id: true, name: true } }),
+    db.category.findMany({ orderBy: [{ position: "asc" }, { name: "asc" }], select: { id: true, name: true, site: true } }),
   ]);
   if (!found) notFound();
-  const { images, spot, ...product } = found;
+  const { images, spot, category, ...product } = found;
 
   return (
     <>
@@ -38,7 +38,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
         </p>
       )}
       {product.published && (
-        <Link href={`${SHOP_PATH}/${product.slug}`} className="mt-2 inline-block py-2 underline">
+        <Link href={productPath(category.site, product.slug)} className="mt-2 inline-block py-2 underline">
           Voir dans la boutique
         </Link>
       )}

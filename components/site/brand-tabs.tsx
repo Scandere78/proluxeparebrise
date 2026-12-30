@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type MouseEvent } from "react";
-import { LogoPair } from "@/components/site/logo-pair";
+import { LogoSwitch } from "@/components/site/logo-switch";
 import type { Site } from "@/lib/generated/prisma/enums";
 import { SITES } from "@/lib/sites";
 
-// Les deux sites ont chacun leur mise en page : la barre qui part n'est pas celle
+// Les sites ont chacun leur mise en page : la barre qui part n'est pas celle
 // qui arrive. Le signal d'arrivée vit donc hors du composant.
 let onArrival: (() => void) | null = null;
 
@@ -53,7 +53,7 @@ export function BrandTabs({ current }: { current: Site }) {
   }
 
   return (
-    <LogoPair current={current} label="Nos deux ateliers" className="site-logos">
+    <LogoSwitch current={current} label="Nos trois sites" className="site-logos">
       {(site, slot) => (
         <Link
           key={site}
@@ -66,6 +66,6 @@ export function BrandTabs({ current }: { current: Site }) {
           {slot.image}
         </Link>
       )}
-    </LogoPair>
+    </LogoSwitch>
   );
 }

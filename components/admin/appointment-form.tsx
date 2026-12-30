@@ -4,9 +4,10 @@ import { useId, useState } from "react";
 import { createAppointment } from "@/app/actions/admin";
 import { AdminForm, AdminInput, AdminSelect, AdminTextarea, FormStatus, SubmitButton } from "@/components/admin/admin-form";
 import { clock } from "@/lib/admin/calendar";
+import { SITE_LABEL } from "@/lib/admin/labels";
 import type { Site } from "@/lib/generated/prisma/enums";
 import { fromParisInput } from "@/lib/paris-time";
-import { SERVICES } from "@/lib/sites";
+import { SERVICES, SITE_KEYS } from "@/lib/sites";
 
 type Client = { name: string; phone: string; email: string } | null;
 
@@ -18,7 +19,7 @@ export function AppointmentForm({ at, garage, customer }: { at: string; garage: 
   const begin = fromParisInput(start);
   return (
     <AdminForm action={createAppointment} className="grid gap-6 sm:grid-cols-2">
-      <Choice legend="Garage" name="site" value={site} onPick={(value) => setSite(value as Site)} options={[["PROLUXE", "Proluxe"], ["CENTRALE", "La Centrale"]]} />
+      <Choice legend="Où" name="site" value={site} onPick={(value) => setSite(value as Site)} options={SITE_KEYS.map((key) => [key, SITE_LABEL[key]])} />
       <AdminInput label="Immatriculation" name="plate" placeholder="AB-123-CD" autoComplete="off" autoCapitalize="characters" />
       <AdminInput label="Voiture" name="vehicle" placeholder="Clio 4 grise" autoComplete="off" />
       <AdminInput label="Travail à faire" name="service" list={listId} autoComplete="off" className="sm:col-span-2" />

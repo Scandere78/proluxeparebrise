@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CentraleHome() {
-  const [settings, { products, sizes }] = await Promise.all([getSettings("CENTRALE"), getHomeCatalog()]);
+  const [settings, { products, sizes }] = await Promise.all([getSettings("CENTRALE"), getHomeCatalog("CENTRALE")]);
 
   return (
     <>

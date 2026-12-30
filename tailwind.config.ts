@@ -18,12 +18,20 @@ const config: Config = {
         sun: "#fff200",
         sky: "#ddeefd",
         hero: color("hero"),
-        // Les couleurs des garages, quand les deux se côtoient au back-office.
-        proluxe: "#e4121c",
-        centrale: "#0070c4",
+        // Le vert du back-office : ce qui se passe maintenant.
+        live: color("live"),
       },
       fontFamily: { sans: ["var(--font-text)", "system-ui", "sans-serif"] },
-      borderRadius: { DEFAULT: "12px", tile: "20px" },
+      // Le back-office met ces variables à zéro : tout y est à angle droit.
+      borderRadius: {
+        DEFAULT: "var(--round, 12px)",
+        tile: "var(--round, 20px)",
+        sm: "var(--round, 0.125rem)",
+        md: "var(--round, 0.375rem)",
+        lg: "var(--round, 0.5rem)",
+        xl: "var(--round, 0.75rem)",
+        "2xl": "var(--round, 1rem)",
+      },
       maxWidth: { wrap: "1240px" },
       transitionTimingFunction: { out: "cubic-bezier(.2,.8,.2,1)" },
     },

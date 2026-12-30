@@ -10,6 +10,7 @@ import { CATALOG_TAG } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { isUniqueError } from "@/lib/duplicate";
 import { freeSlug } from "@/lib/product-slug";
+import { correctStock } from "@/lib/stock";
 import { lookUp, readPart, type Found, type Part } from "@/lib/storage";
 import { fieldErrors, productSchema } from "@/lib/validation";
 
@@ -57,9 +58,9 @@ export async function moveOne(partId: string, step: 1 | -1, seen: number): Promi
   const id = idSchema.parse(partId);
   const by = z.union([z.literal(1), z.literal(-1)]).parse(step);
   const before = z.number().int().min(by === 1 ? 0 : 1).max(by === 1 ? 9998 : 9999).parse(seen);
-  const { count } = await db.product.updateMany({ where: { id, stock: before }, data: { stock: before + by } });
+  const isMoved = await correctStock(db, id, before, before + by);
   const result = await done(id, by === 1 ? "Une de plus" : "Une de moins");
-  if (count) revalidateTag(CATALOG_TAG);
+  if (isMoved) revalidateTag(CATALOG_TAG);
   else if (result.part) return { ...result, ok: false, message: "Le stock venait de changer. Vérifiez le nombre affiché." };
   return result;
 }
@@ -79,10 +80,10 @@ export async function linkBarcode(partId: string, barcode: string): Promise<Part
   return done(id, "Code-barres retenu");
 }
 
-const { name, brand, reference, barcode, stock, categoryId } = productSchema.shape;
-const newPartSchema = z.object({ name, brand, reference, barcode, stock, categoryId });
+const { name, brand, reference, barcode, priceCents, stock, categoryId } = productSchema.shape;
+const newPartSchema = z.object({ name, brand, reference, barcode, priceCents, stock, categoryId });
 
-/** Une pièce sortie du carton : juste de quoi la ranger. Elle reste hors boutique tant qu'elle n'a pas de prix. */
+/** Une pièce sortie du carton : juste de quoi la ranger. Elle reste hors boutique jusqu'à ce qu'on la mette en vente. */
 export async function addPart(form: FormData): Promise<PartResult> {
   await requireAdmin();
   const parsed = newPartSchema.safeParse(
@@ -99,7 +100,7 @@ export async function addPart(form: FormData): Promise<PartResult> {
   }
   try {
     const slug = await freeSlug([data.brand, data.name, data.reference].filter(Boolean).join(" "));
-    const { id } = await db.product.create({ data: { ...data, slug, priceCents: 0, published: false }, select: { id: true } });
+    const { id } = await db.product.create({ data: { ...data, slug, published: false }, select: { id: true } });
     return await done(id, "Pièce ajoutée");
   } catch (error) {
     if (!isUniqueError(error)) throw error;

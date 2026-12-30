@@ -2,10 +2,11 @@ import "server-only";
 import { compact, isProductBarcode, readCode, spotNumber } from "@/lib/barcode";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
+import type { Site } from "@/lib/generated/prisma/enums";
 import { literal } from "@/lib/like";
 
 const PART = {
-  id: true, name: true, brand: true, reference: true, barcode: true, stock: true, published: true,
+  id: true, name: true, brand: true, reference: true, barcode: true, stock: true, priceCents: true, published: true,
   width: true, height: true, diameter: true, loadSpeed: true, season: true,
   category: { select: { name: true, slug: true } },
   images: { select: { id: true }, orderBy: { position: "asc" }, take: 1 },
@@ -50,6 +51,19 @@ async function readByReference(...codes: string[]) {
   const rows = await db.$queryRaw<{ id: string }[]>`
     SELECT "id" FROM "Product" WHERE upper(regexp_replace("reference", '[^A-Za-z0-9]', '', 'g')) = ANY(${wanted}) LIMIT ${MAX_RESULTS}`;
   return db.product.findMany({ where: { id: { in: rows.map(({ id }) => id) } }, select: PART });
+}
+
+/** Les fiches qui portent cette référence, écrite pareil ou à un espace près. Écrite pareil, elle l'emporte. */
+export async function readSameParts(reference: string) {
+  const same = await readByReference(reference);
+  const exact = same.find((part) => part.reference === reference);
+  return exact ? [exact] : same;
+}
+
+/** La fiche qui porte déjà cette référence, s'il n'y en a qu'une. */
+export async function readSamePart(reference: string) {
+  const same = await readSameParts(reference);
+  return same.length === 1 ? same[0] : null;
 }
 
 /** Ce que désigne un code lu ou tapé. `placing` : une pièce attend sa place, « A3 » est donc d'abord une étagère. */
@@ -118,10 +132,11 @@ export const PART_TO_STORE = { spotId: null, stock: { gt: 0 }, width: null, diam
 const QUEUE_SHOWN = 5;
 
 /** Les dernières arrivées d'abord : ce sont elles qui traînent encore sur le comptoir. */
-export async function readQueue() {
+export async function readQueue(site: Site | undefined) {
+  const where = { ...PART_TO_STORE, category: { site: site === "PROLUXE" ? undefined : site } };
   const [parts, total] = await Promise.all([
-    db.product.findMany({ where: PART_TO_STORE, select: PART, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: QUEUE_SHOWN }),
-    db.product.count({ where: PART_TO_STORE }),
+    db.product.findMany({ where, select: PART, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: QUEUE_SHOWN }),
+    db.product.count({ where }),
   ]);
   return { parts, total };
 }

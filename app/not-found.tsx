@@ -13,6 +13,9 @@ export default function NotFound() {
           <Link href="/centrale-des-pneus" className="btn btn-line">
             La Centrale des Pneus
           </Link>
+          <Link href="/centrale-des-pieces" className="btn btn-line">
+            La Centrale des Pièces
+          </Link>
         </div>
       </div>
     </main>

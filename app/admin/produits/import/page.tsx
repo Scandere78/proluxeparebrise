@@ -13,10 +13,10 @@ export default async function ImportPage() {
       <h1 className="title title-lg mt-2">Importer une liste</h1>
       <div className="mb-8 mt-4 max-w-prose space-y-3">
         <p>
-          Partez du modèle, remplissez-le dans Excel, puis enregistrez-le en CSV. Nom, référence, rayon et prix sont
-          obligatoires, {MAX_ROWS} lignes au maximum.
+          Enregistrez votre liste Excel en CSV. Il lui faut un nom, un rayon et un prix, avec la référence ou le code-barres.{" "}
+          {MAX_ROWS} lignes au maximum.
         </p>
-        <p>Une référence déjà connue est mise à jour, stock compris. Rien n&apos;est enregistré avant votre accord.</p>
+        <p>Les boîtes déjà scannées en rayon retrouvent leur nom et leur prix. Vous voyez le résultat avant d&apos;enregistrer.</p>
         {/* Un fichier à télécharger, pas une page : pas de préchargement. */}
         <a href="/admin/export/produits" download className="link inline-block py-2">
           Télécharger le modèle avec vos produits actuels

@@ -25,7 +25,7 @@ export function generateStaticParams() {
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await getProduct((await params).slug);
+  const product = await getProduct("CENTRALE", (await params).slug);
   if (!product) return { title: "Article introuvable" };
   const title = [product.brand, product.name].filter(Boolean).join(" ");
   return {
@@ -37,10 +37,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const product = await getProduct((await params).slug);
+  const product = await getProduct("CENTRALE", (await params).slug);
   if (!product) notFound();
 
-  const shelf = await searchProducts(filtersSchema.parse({ rayon: product.category.slug }));
+  const shelf = await searchProducts("CENTRALE", filtersSchema.parse({ rayon: product.category.slug }));
   const mounting = fittingCents((await getSettings("CENTRALE")).rates, product.diameter);
   const similar = shelf.products.filter(({ id }) => id !== product.id).slice(0, 4);
 

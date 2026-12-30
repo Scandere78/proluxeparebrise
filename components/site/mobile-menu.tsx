@@ -9,7 +9,7 @@ import { SITES } from "@/lib/sites";
 
 export function MobileMenu({ site, phone }: { site: Site; phone: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { name, nav, home, booking } = SITES[site];
+  const { name, nav, home, booking, bookingLabel } = SITES[site];
   const close = () => dialog.current?.close();
 
   return (
@@ -57,7 +57,7 @@ export function MobileMenu({ site, phone }: { site: Site; phone: string }) {
               Appeler le {phone}
             </a>
             <Link href={booking} onClick={close} className="btn border-2 border-white">
-              Prendre rendez-vous
+              {bookingLabel}
             </Link>
           </div>
         </div>

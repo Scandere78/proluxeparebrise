@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, ChevronUp, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { ADMIN_PAGE_SIZE, type ListParams } from "@/lib/admin/list";
 
@@ -12,7 +12,7 @@ const href = (base: string, params: Partial<ListParams>) => {
 /** Titre de l'écran et son action principale, toujours à la même place. */
 export function PageHead(props: { title: string; action?: { href: string; label: string }; children?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div className="page-head">
       <h1 className="title title-lg mr-auto">{props.title}</h1>
       {props.children}
       {props.action && (
@@ -26,7 +26,7 @@ export function PageHead(props: { title: string; action?: { href: string; label:
 }
 
 export function Filters({ children }: { children: React.ReactNode }) {
-  return <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">{children}</div>;
+  return <div className="toolbar">{children}</div>;
 }
 
 export function StatusTabs(props: {
@@ -41,7 +41,7 @@ export function StatusTabs(props: {
       {[["", "Tout"], ...Object.entries(options)].map(([value, label]) => (
         <Link
           key={value}
-          href={href(base, { q: params.q, statut: value })}
+          href={href(base, { q: params.q, statut: value, tri: params.tri })}
           aria-current={params.statut === value ? "true" : undefined}
         >
           {label}
@@ -54,7 +54,8 @@ export function StatusTabs(props: {
 
 export function SearchBox({ base, params, placeholder }: { base: string; params: ListParams; placeholder: string }) {
   return (
-    <form action={base} role="search" className="relative w-full sm:max-w-xs">
+    <form action={base} role="search" className="toolbar-search">
+      {params.tri && <input type="hidden" name="tri" value={params.tri} />}
       {params.statut && <input type="hidden" name="statut" value={params.statut} />}
       <input
         type="search"
@@ -62,12 +63,27 @@ export function SearchBox({ base, params, placeholder }: { base: string; params:
         defaultValue={params.q}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="field border-transparent bg-mist pr-12"
+        className="field pr-12"
       />
-      <button type="submit" aria-label="Rechercher" className="absolute right-0 top-0 grid size-12 place-items-center">
+      <button type="submit" aria-label="Rechercher" className="absolute inset-y-0 right-0 grid w-11 place-items-center">
         <Search aria-hidden className="size-5" />
       </button>
     </form>
+  );
+}
+
+/** Un titre de colonne qui trie : une fois dans un sens, une fois dans l'autre. */
+export function SortHead(props: { base: string; params: ListParams; by: string; className?: string; children: React.ReactNode }) {
+  const { base, params, by, className, children } = props;
+  const isUp = params.tri === by;
+  const isDown = params.tri === `-${by}`;
+  return (
+    <th scope="col" aria-sort={isUp ? "ascending" : isDown ? "descending" : undefined} className={className}>
+      <Link href={href(base, { q: params.q, statut: params.statut, tri: isUp ? `-${by}` : by })}>
+        {children}
+        {isUp ? <ChevronUp aria-hidden /> : isDown ? <ChevronDown aria-hidden /> : <ChevronsUpDown aria-hidden className="opacity-40" />}
+      </Link>
+    </th>
   );
 }
 
@@ -75,7 +91,7 @@ export function Pager({ base, params, total }: { base: string; params: ListParam
   const pages = Math.ceil(total / ADMIN_PAGE_SIZE);
   if (pages <= 1) return null;
   return (
-    <nav aria-label="Pages" className="mt-8 flex items-center gap-5">
+    <nav aria-label="Pages" className="mt-5 flex items-center gap-5">
       {params.page > 1 && (
         <Link href={href(base, { ...params, page: params.page - 1 })} className="btn btn-line">
           Précédent

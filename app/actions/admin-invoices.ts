@@ -5,13 +5,20 @@ import type { AdminResult } from "@/app/actions/admin";
 import { refresh } from "@/lib/admin/refresh";
 import { goTo } from "@/lib/admin/go-to";
 import { requireAdmin } from "@/lib/auth";
+import { askJson, explainAiError, isAiReady } from "@/lib/ai";
+import { sameBuyer } from "@/lib/buyer-name";
 import { db } from "@/lib/db";
+import type { Site } from "@/lib/generated/prisma/enums";
+import { checkDraft, draftInstructions, spokenSchema, type InvoiceDraft } from "@/lib/invoice-draft";
 import { parseQuantity, parseSignedEuros } from "@/lib/invoice-math";
 import { invoiceSchema, issuerSchema, PAYMENT_METHODS, type InvoiceInput } from "@/lib/invoice-schemas";
 import { createInvoice, creditInvoice, InvoiceError, sendInvoice } from "@/lib/invoices";
+import { KNOWN_ISSUERS } from "@/lib/known-issuer";
 import { toParisInput } from "@/lib/paris-time";
+import { consume } from "@/lib/rate-limit";
 import { TERMS_PATH } from "@/lib/sites";
 import { fieldErrors, parseEuros, siteSchema } from "@/lib/validation";
+import { z } from "zod";
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
 
@@ -33,6 +40,26 @@ function readLines(form: FormData): InvoiceInput["lines"] | string {
     lines.push({ code: codes[index]?.trim().slice(0, 40) || undefined, label: label.trim(), quantity, unitCents });
   }
   return lines.length ? lines : "Ajoutez au moins une ligne.";
+}
+
+/** L'identité du garage apparaît aussi sur ses pages légales. */
+function refreshIssuer() {
+  revalidatePath("/mentions-legales");
+  revalidatePath(TERMS_PATH);
+}
+
+/** À la première facture, le garage confirme d'une case l'identité relevée au registre. Rend ce qui bloque, sinon rien. */
+async function confirmIdentity(form: FormData, site: Site): Promise<AdminResult | null> {
+  if (await db.issuer.count({ where: { site } })) return null;
+  if (!KNOWN_ISSUERS[site].capital) {
+    return { ok: false, message: `Ajoutez d'abord le capital de ${KNOWN_ISSUERS[site].legalName} dans Réglages.`, errors: { identity: "Capital manquant" } };
+  }
+  if (form.get("identity") !== "on") {
+    return { ok: false, message: "Confirmez d'abord l'identité du garage.", errors: { identity: "Cochez pour confirmer, ou corrigez" } };
+  }
+  await db.issuer.createMany({ data: [{ site, ...KNOWN_ISSUERS[site] }], skipDuplicates: true });
+  refreshIssuer();
+  return null;
 }
 
 /** Depuis la fiche d'une voiture : le travail est terminé, facturé et envoyé d'un seul geste. */
@@ -63,13 +90,15 @@ export async function billAppointment(form: FormData): Promise<AdminResult> {
     plate: appointment.plate,
     vin: "",
     firstRegistration: "",
-    paymentMethod: "",
+    paymentMethod: field(form, "paymentMethod"),
     depositCents: 0,
     // Un travail fini en avance porte la date du jour, jamais une date après la facture.
     serviceDate: [toParisInput(appointment.scheduledAt ?? new Date()), toParisInput(new Date())].sort()[0].slice(0, 10),
     lines,
   });
   if (!parsed.success) return { ok: false, message: "Vérifiez les champs signalés.", errors: fieldErrors(parsed.error) };
+  const unconfirmed = await confirmIdentity(form, appointment.site);
+  if (unconfirmed) return unconfirmed;
 
   let invoice;
   try {
@@ -103,6 +132,8 @@ export async function submitInvoice(form: FormData): Promise<AdminResult> {
   if (!parsed.success) {
     return { ok: false, message: "Vérifiez les champs signalés.", errors: fieldErrors(parsed.error) };
   }
+  const unconfirmed = await confirmIdentity(form, parsed.data.site);
+  if (unconfirmed) return unconfirmed;
 
   let invoice;
   try {
@@ -123,6 +154,37 @@ export async function submitInvoice(form: FormData): Promise<AdminResult> {
   if (field(form, "send") === "oui" && !invoice.sentAt) failed = !(await sendInvoice(invoice.id)).ok;
   refresh();
   return goTo(`/admin/factures/${invoice.id}${failed ? "?envoi=echec" : ""}`);
+}
+
+const sentenceSchema = z.object({ site: siteSchema, text: z.string().trim().min(5).max(1000), buyer: z.string().max(200) });
+const AI_PER_HOUR = 120;
+
+/**
+ * Lit une phrase et propose de quoi remplir le formulaire. N'enregistre rien et ne crée aucune facture.
+ * `buyer` : le client dont la fiche est déjà ouverte, sinon vide.
+ */
+export async function readInvoiceSentence(input: { site: Site; text: string; buyer: string }): Promise<{ draft: InvoiceDraft } | { ok: false; message: string }> {
+  await requireAdmin();
+  const parsed = sentenceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Décrivez la facture en une ou deux phrases." };
+  if (!isAiReady()) return { ok: false, message: "L'IA n'est pas reliée. Remplissez le formulaire à la main." };
+  if (!(await consume("facture-ia", AI_PER_HOUR, 3600))) return { ok: false, message: "Trop de demandes en une heure. Remplissez le formulaire à la main." };
+  const { site, text, buyer } = parsed.data;
+  const today = toParisInput(new Date()).slice(0, 10);
+  const issuer = await db.issuer.findUnique({ where: { site }, select: { vatExempt: true } });
+  try {
+    const spoken = await askJson(draftInstructions(today), text, spokenSchema);
+    const draft = checkDraft(spoken, text, { today, vatExempt: (issuer ?? KNOWN_ISSUERS[site]).vatExempt });
+    if (!buyer) return { draft };
+    // La fiche ouverte garde son nom : mélanger deux clients enverrait la facture de l'un à l'autre.
+    const { buyerName, ...fields } = draft.fields;
+    if (spoken.buyerName.trim() && !(buyerName && sameBuyer(buyer, buyerName))) {
+      return { ok: false, message: `Cette facture est ouverte pour ${buyer}. Pour un autre client, repartez d'une nouvelle facture.` };
+    }
+    return { draft: { ...draft, fields, missing: draft.missing.filter((name) => name !== "le nom du client") } };
+  } catch (error) {
+    return { ok: false, message: explainAiError(error, "remplissez le formulaire à la main") };
+  }
 }
 
 export async function resendInvoice(id: string): Promise<AdminResult> {
@@ -184,7 +246,6 @@ export async function saveIssuer(form: FormData): Promise<AdminResult> {
   }
   await db.issuer.upsert({ where: { site }, update: parsed.data, create: { site, ...parsed.data } });
   refresh();
-  revalidatePath("/mentions-legales");
-  revalidatePath(TERMS_PATH);
+  refreshIssuer();
   return { ok: true, message: "Les prochaines factures porteront ces informations" };
 }

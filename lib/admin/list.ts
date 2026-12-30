@@ -10,6 +10,7 @@ export const ADMIN_PAGE_SIZE = 30;
 const schema = z.object({
   q: z.string().trim().max(60).catch("").default(""),
   statut: z.string().max(20).catch("").default(""),
+  tri: z.string().max(12).catch("").default(""),
   page: z.coerce.number().int().min(1).max(10_000).catch(1).default(1),
   /// Une commande précise, sans confondre son numéro avec un bout de téléphone.
   numero: z.coerce.number().int().min(1).max(2_147_483_647).optional().catch(undefined),

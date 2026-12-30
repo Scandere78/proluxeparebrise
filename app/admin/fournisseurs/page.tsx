@@ -16,14 +16,16 @@ export default async function SuppliersPage() {
   });
   return (
     <>
-      <h1 className="title title-lg">Fournisseurs</h1>
-      <p className="mt-3 max-w-prose text-lg text-dim">
+      <div className="page-head">
+        <h1 className="title title-lg">Fournisseurs</h1>
+      </div>
+      <p className="mt-5 max-w-prose">
         Reliez le site où vous achetez vos pièces. Vous choisissez ensuite celles à vendre et votre prix, la fiche est déjà
         écrite.
       </p>
 
       {suppliers.length > 0 && (
-        <ul className="mt-8 divide-y divide-line">
+        <ul className="mt-5 divide-y border-y border-line divide-line">
           {suppliers.map((supplier) => (
             <li key={supplier.id}>
               <Link
@@ -41,7 +43,7 @@ export default async function SuppliersPage() {
         </ul>
       )}
 
-      <section className="mt-14">
+      <section className="mt-10">
         <h2 className="title title-md">Relier un fournisseur</h2>
         <AdminForm action={connectSupplier} className="mt-6 grid gap-6 sm:grid-cols-[1fr_9rem]">
           <AdminInput

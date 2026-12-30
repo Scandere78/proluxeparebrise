@@ -26,7 +26,7 @@ export async function BookingPage({ site, title, intro, children }: { site: Site
             </a>
           </div>
           <div>
-            <h2 className="font-bold">À l&apos;atelier</h2>
+            <h2 className="font-bold">{site === "PIECES" ? "Au magasin" : "À l'atelier"}</h2>
             <address className="mt-1 not-italic">
               {settings.addressLine}
               <br />

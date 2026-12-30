@@ -9,7 +9,7 @@ export default async function NewProductPage() {
   await requireAdmin();
   const categories = await db.category.findMany({
     orderBy: [{ position: "asc" }, { name: "asc" }],
-    select: { id: true, name: true },
+    select: { id: true, name: true, site: true },
   });
   return (
     <>

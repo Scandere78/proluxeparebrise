@@ -6,9 +6,9 @@ import { PageTop } from "@/components/site/page-top";
 import { GLASS_SERVICES } from "@/lib/proluxe-content";
 
 export const metadata: Metadata = {
-  title: "Pare-brise, vitres, lunette arrière et phares à Épône | Proluxe Pare-Brise",
+  title: "Pare-brise, vitres, lunette arrière et phares à Mézières-sur-Seine | Proluxe Pare-Brise",
   description:
-    "Remplacement de pare-brise, réparation d'impact, vitre latérale, lunette arrière, calibrage des caméras et optiques de phare à Épône (78).",
+    "Remplacement de pare-brise, réparation d'impact, vitre latérale, lunette arrière, calibrage des caméras et optiques de phare à Mézières-sur-Seine (78).",
   alternates: { canonical: "/vitrages" },
 };
 

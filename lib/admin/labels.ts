@@ -13,4 +13,4 @@ export const APPOINTMENT_STATUS = {
   ANNULE: "Annulé",
 } as const;
 
-export const SITE_LABEL = { PROLUXE: "Proluxe", CENTRALE: "La Centrale" } as const;
+export const SITE_LABEL = { PROLUXE: "Proluxe", CENTRALE: "Pneus", PIECES: "Pièces" } as const;

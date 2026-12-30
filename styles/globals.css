@@ -17,43 +17,24 @@
     --line: 206 224 241;
   }
 
-  /* La Centrale des Pneus : le bleu de son globe. */
-  [data-site="CENTRALE"] {
+  /* Les deux Centrales : le bleu de leur globe. */
+  [data-site="CENTRALE"],
+  [data-site="PIECES"] {
     --hero: 0 112 196;
   }
 
-  /* Le back-office prend la couleur du garage affiché. Les deux ensemble : anthracite et jaune. */
+  /* Le back-office : du gris, du noir, et un seul vert pour ce qui se passe maintenant. Le garage se lit à son logo. */
   [data-site="ADMIN"] {
-    --ink: 23 26 33;
-    --dim: 82 88 101;
-    --mist: 240 241 244;
-    --line: 220 223 229;
-    --brand: 45 51 64;
-    --deep: 23 26 33;
-    --ground: 217 221 227;
-    --rail: 58 65 80;
-    --button: 255 242 0;
-    --button-hover: 255 224 0;
-    --on-button: 23 26 33;
+    --ink: 24 26 30;
+    --dim: 88 92 100;
+    --mist: 241 242 244;
+    --line: 222 224 228;
+    --brand: 24 26 30;
+    --deep: 24 26 30;
+    --ground: 229 231 234;
+    --live: 10 122 77;
+    --round: 10px;
     color: rgb(var(--ink));
-  }
-  [data-site="ADMIN"]:has([data-garage="PROLUXE"]) {
-    --brand: 200 15 24;
-    --deep: 92 8 14;
-    --ground: 240 219 219;
-    --rail: 208 17 27;
-    --button: 214 16 26;
-    --button-hover: 176 12 20;
-    --on-button: 255 255 255;
-  }
-  [data-site="ADMIN"]:has([data-garage="CENTRALE"]) {
-    --brand: 0 101 178;
-    --deep: 3 46 88;
-    --ground: 206 223 238;
-    --rail: 0 116 204;
-    --button: 0 101 178;
-    --button-hover: 0 78 140;
-    --on-button: 255 255 255;
   }
 
   html {
@@ -144,8 +125,7 @@
     @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded px-6 py-3 text-center font-semibold leading-tight;
     transition: background-color 160ms, color 160ms, transform 160ms cubic-bezier(0.2, 0, 0, 1);
   }
-  [data-site="PROLUXE"] .btn,
-  [data-site="CENTRALE"] .btn {
+  [data-site]:not([data-site="ADMIN"]) .btn {
     @apply rounded-md font-extrabold;
   }
   .btn-big {
@@ -180,11 +160,10 @@
   }
 
   [data-site="ADMIN"] .btn-action {
-    background: rgb(var(--button));
-    color: rgb(var(--on-button));
+    @apply bg-ink text-white;
   }
   [data-site="ADMIN"] .btn-action:hover {
-    background: rgb(var(--button-hover));
+    @apply bg-[#3a3d44];
   }
   [data-site="ADMIN"] .link {
     text-decoration-color: rgb(var(--brand));
@@ -272,7 +251,7 @@
   }
 }
 
-/* ---------- Bascule entre les deux sites : le nouveau s'ouvre depuis son logo ---------- */
+/* ---------- Bascule entre les sites : le nouveau s'ouvre depuis son logo ---------- */
 
 html[data-switch]::view-transition-old(root) {
   animation: none;
@@ -311,9 +290,9 @@ dialog::backdrop {
   }
 }
 
-/* ---------- Les deux logos superposés ---------- */
+/* ---------- Les trois logos superposés ---------- */
 
-.logo-pair {
+.logo-switch {
   --size: 6.25rem;
   position: relative;
   width: calc(var(--size) * 1.76);
@@ -337,35 +316,31 @@ dialog::backdrop {
   transform: scale(0.95);
 }
 
-.logo-proluxe {
+.logo-front {
   z-index: 2;
-  transform: translateX(-30%) scale(0.94);
 }
-.logo-centrale {
-  z-index: 1;
-  transform: translateX(30%) scale(0.94);
+.logo-left {
+  transform: translateX(-54%) scale(0.64);
 }
-[data-current="PROLUXE"] .logo-proluxe {
-  transform: translateX(-26%);
+.logo-right {
+  transform: translateX(54%) scale(0.64);
 }
-[data-current="PROLUXE"] .logo-centrale {
-  transform: translateX(38%) scale(0.72);
+[data-even] .logo-front {
+  transform: scale(0.86);
 }
-[data-current="CENTRALE"] .logo-proluxe {
-  z-index: 1;
-  transform: translateX(-38%) scale(0.72);
+[data-even] .logo-left {
+  transform: translateX(-47%) scale(0.78);
 }
-[data-current="CENTRALE"] .logo-centrale {
-  z-index: 2;
-  transform: translateX(26%);
+[data-even] .logo-right {
+  transform: translateX(47%) scale(0.78);
 }
 
 @media (hover: hover) {
-  [data-current="PROLUXE"] .logo-centrale:hover {
-    transform: translateX(52%) scale(0.78);
+  .logo-left:hover {
+    transform: translateX(-60%) scale(0.72);
   }
-  [data-current="CENTRALE"] .logo-proluxe:hover {
-    transform: translateX(-52%) scale(0.78);
+  .logo-right:hover {
+    transform: translateX(60%) scale(0.72);
   }
 }
 
@@ -493,11 +468,6 @@ dialog::backdrop {
   @apply mt-4 rounded-md bg-sun px-5 py-2.5 text-lg font-extrabold leading-tight text-ink;
   text-wrap: balance;
 }
-.photo-band {
-  min-height: 34rem;
-  padding-block: 5rem;
-}
-
 .promises {
   @apply grid grid-cols-2 bg-action text-center text-white lg:flex lg:justify-center lg:gap-16;
 }
@@ -535,16 +505,16 @@ dialog::backdrop {
   @apply max-lg:col-span-2;
 }
 @media (max-width: 639px) {
-  [data-site="CENTRALE"] .end-grid {
+  [data-site]:not([data-site="PROLUXE"]) .end-grid {
     grid-template-columns: 1fr;
   }
 }
 @media (min-width: 1400px) {
   /* Une adresse tient à côté du numéro ; deux passent dessous. */
-  [data-site="CENTRALE"] .end-top {
+  [data-site]:not([data-site="PROLUXE"]) .end-top {
     @apply flex items-end justify-between gap-16;
   }
-  [data-site="CENTRALE"] .end-grid {
+  [data-site]:not([data-site="PROLUXE"]) .end-grid {
     @apply shrink-0 gap-x-14;
   }
 }
@@ -552,7 +522,7 @@ dialog::backdrop {
   @apply mt-10 font-bold lg:mt-14;
 }
 .end-links {
-  @apply mt-6 flex flex-wrap items-center gap-x-6 text-base text-white/85;
+  @apply mt-6 flex flex-wrap items-center gap-x-6 text-base text-white;
 }
 .end-links > * {
   @apply py-2;
@@ -705,6 +675,23 @@ dialog::backdrop {
   }
 }
 
+/* Les prix du comptoir : une seule liste réglée qui se déplie, pas des boîtes empilées. */
+.price-groups {
+  @apply border-t-2 border-ink;
+}
+.price-groups details {
+  @apply border-b border-ink/20;
+}
+.price-groups summary {
+  @apply flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-3 text-xl font-bold leading-snug;
+}
+.price-groups summary::-webkit-details-marker {
+  display: none;
+}
+.price-groups dl {
+  @apply pb-5 text-lg;
+}
+
 /* ---------- Accueil de La Centrale : une roue géante qui arrive en roulant ---------- */
 
 .home-hero {
@@ -816,6 +803,104 @@ dialog::backdrop {
   }
 }
 
+/* ---------- Accueil de La Centrale des Pièces : les pièces posées sur l'étagère ---------- */
+
+.parts-hero {
+  @apply flex flex-col items-center;
+}
+.part-search input {
+  @apply w-[min(26rem,52vw)];
+}
+.shelf {
+  --board: 3.25rem;
+  @apply mt-auto grid w-full grid-cols-6 px-[max(1.25rem,calc(50%-43rem))] pt-6;
+  background: linear-gradient(transparent calc(100% - 7rem - var(--board)), rgb(var(--deep) / 0.5) calc(100% - var(--board)), white 0);
+}
+.shelf a {
+  @apply grid h-full;
+  grid-template-rows: minmax(0, 1fr) var(--board);
+}
+.shelf-part {
+  @apply grid items-end justify-items-center px-2;
+  height: clamp(9rem, 34svh, 20rem);
+}
+.shelf-part img {
+  max-width: calc(var(--size) * 100%);
+  max-height: calc(var(--size) * 100%);
+  width: auto;
+  height: auto;
+  filter: drop-shadow(0 3px 3px rgb(0 20 50 / 0.45));
+  transform-origin: bottom;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: put-down 520ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--turn) * 70ms) backwards;
+}
+.shelf-label {
+  @apply grid place-items-center bg-white font-extrabold text-ink underline-offset-4 sm:text-lg;
+}
+.shelf a:active img {
+  transform: translateY(-0.25rem);
+}
+@media (hover: hover) {
+  .shelf a:hover img {
+    transform: translateY(-0.9rem) scale(1.03);
+  }
+  .shelf a:hover .shelf-label {
+    @apply underline decoration-action decoration-[3px];
+  }
+}
+@keyframes put-down {
+  from {
+    opacity: 0;
+    transform: translateY(-2.5rem);
+  }
+}
+/* Sur téléphone, deux étagères de trois. */
+@media (max-width: 767px) {
+  .parts-hero {
+    height: auto;
+    min-height: calc(100svh - 4.625rem);
+  }
+  .shelf {
+    --board: 2.25rem;
+    @apply grid-cols-3 gap-0 px-0;
+    background: none;
+  }
+  .shelf li {
+    background: linear-gradient(transparent 40%, rgb(var(--deep) / 0.5) calc(100% - var(--board)), white 0);
+  }
+  .shelf-part {
+    height: clamp(5.5rem, 14.5svh, 10rem);
+  }
+  .part-search {
+    @apply w-full;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .part-search label {
+    @apply col-span-1 border-0;
+  }
+  .part-search input {
+    @apply w-full;
+  }
+  .part-search button {
+    @apply col-span-1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shelf-part img {
+    animation: none;
+    transition: none;
+  }
+}
+.aisles {
+  @apply no-scrollbar -mx-5 mt-5 flex gap-6 overflow-x-auto px-5 text-lg font-bold;
+}
+.aisles a {
+  @apply shrink-0 border-b-[3px] border-transparent py-2 text-white hover:text-white;
+}
+.aisles a[aria-current] {
+  @apply border-white text-white;
+}
+
 /* ---------- Back-office ---------- */
 
 [data-site="ADMIN"] .title-lg {
@@ -828,23 +913,137 @@ dialog::backdrop {
 
 .admin-shell {
   @apply min-h-dvh;
-  background: rgb(var(--ground));
+  background: #fff;
 }
 .admin-rail {
-  @apply text-white;
-  background: linear-gradient(rgb(var(--rail)), rgb(var(--deep)) 85%);
+  @apply bg-ink text-white;
 }
-/* Une page est une feuille posée sur le fond ; l'accueil, lui, est fait de panneaux séparés. */
+/* L'écran entier est la feuille de travail : des filets séparent, rien ne flotte. */
 .admin-main {
-  @apply min-w-0 rounded-tile bg-white;
-}
-.admin-main:has(> .home-head) {
-  @apply bg-transparent;
+  --pad: 1rem;
+  @apply min-w-0 bg-white;
+  padding: 0 var(--pad) 2.5rem;
 }
 .home-plan,
 .cars,
 .home-orders {
-  @apply rounded-tile bg-white p-4 md:p-5;
+  @apply p-4 md:px-6 md:py-5;
+}
+.admin-main:not(:has(> .page-head, > .home-head)) {
+  padding-top: 1.25rem;
+}
+.scan-page {
+  @apply pt-5;
+}
+.admin-main:has(> .desk) {
+  @apply flex min-h-dvh flex-col pb-0;
+}
+.page-head {
+  @apply flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-3;
+  min-height: 4rem;
+  margin-inline: calc(var(--pad) * -1);
+  padding-inline: var(--pad);
+}
+.toolbar {
+  @apply flex flex-wrap items-center justify-between gap-x-6 border-b border-line;
+  margin-inline: calc(var(--pad) * -1);
+  padding-inline: var(--pad);
+}
+.toolbar-search {
+  @apply relative w-full py-2 sm:max-w-xs;
+}
+.toolbar-search button {
+  @apply py-2;
+}
+/* Des fiches de réglage : le sujet à gauche, les champs à droite. */
+.setting {
+  @apply grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-5 border-b border-line py-8 lg:grid-cols-[13rem_minmax(0,1fr)];
+  max-width: 70rem;
+}
+
+/* Le tableau du back-office : une ligne par article, chaque colonne se lit de haut en bas. */
+.grid-table {
+  @apply border-collapse text-[0.9375rem] leading-snug;
+  width: calc(100% + var(--pad) * 2);
+  margin-inline: calc(var(--pad) * -1);
+}
+:is(.setting, .desk) .grid-table {
+  width: 100%;
+  margin-inline: 0;
+}
+.grid-table :is(th, td) {
+  @apply border-b border-line px-3 text-left align-middle;
+}
+.grid-table :is(th, td):first-child {
+  padding-left: var(--pad);
+}
+.grid-table :is(th, td):last-child {
+  padding-right: var(--pad);
+}
+.setting .grid-table :is(th, td):first-child {
+  padding-left: 0;
+}
+.grid-table th {
+  @apply sticky top-0 z-20 h-10 whitespace-nowrap bg-mist text-sm font-semibold;
+}
+.setting .grid-table th {
+  @apply static bg-transparent;
+}
+.grid-table th a {
+  @apply -mx-3 inline-flex min-h-10 items-center gap-1 px-3 hover:bg-line;
+}
+.grid-table th.is-number a {
+  @apply mr-0 pr-0;
+}
+.grid-table th svg {
+  @apply size-3.5;
+}
+.grid-table td {
+  @apply h-[3.25rem] py-1.5;
+}
+.grid-table .is-number {
+  @apply text-right tabular-nums;
+}
+.grid-table tbody tr {
+  @apply relative;
+}
+.grid-table tbody tr:hover,
+.grid-table tbody tr:focus-within {
+  @apply bg-mist;
+}
+/* Toute la ligne ouvre la fiche, sauf ses cases. */
+.row-link {
+  @apply font-bold underline-offset-4 hover:underline;
+}
+.row-link::after {
+  @apply absolute inset-0;
+  content: "";
+}
+.row-link:focus-visible {
+  outline: 0;
+}
+.row-link:focus-visible::after {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: -2px;
+}
+.cell-field {
+  @apply relative z-10 min-h-11 px-2 py-1 font-semibold tabular-nums disabled:opacity-60 md:min-h-9;
+}
+.is-number .cell-field {
+  @apply border-line bg-white;
+}
+.is-number .cell-field:hover,
+.is-number .cell-field:focus {
+  border-color: rgb(var(--ink));
+}
+.cell-link {
+  @apply relative z-10 inline-flex min-h-11 items-center underline-offset-4 hover:underline md:min-h-9;
+}
+.thumb {
+  @apply relative grid size-10 place-items-center overflow-hidden bg-mist text-dim;
+}
+tr:hover .thumb {
+  @apply bg-line;
 }
 .admin-rail :focus-visible {
   outline-color: #fff;
@@ -868,7 +1067,7 @@ dialog::backdrop {
   opacity: 1;
 }
 .rail-garages button[aria-pressed="true"] .rail-tile {
-  box-shadow: 0 0 0 3px #fff200;
+  box-shadow: 0 0 0 2px rgb(var(--ink)), 0 0 0 4px #fff;
 }
 .rail-garages .rail-tile {
   transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -878,7 +1077,8 @@ dialog::backdrop {
   animation: late 1ms 180ms forwards;
 }
 .nav-count {
-  @apply absolute grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-xs font-bold tabular-nums text-ink;
+  @apply absolute grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums text-white;
+  background: rgb(var(--live));
 }
 .loading-late {
   opacity: 0;
@@ -892,16 +1092,16 @@ dialog::backdrop {
 
 @media (min-width: 768px) {
   .admin-shell {
-    --closed: 5.25rem;
-    --open: 15rem;
-    --tile: clamp(2.75rem, 7dvh, 3rem);
-    --logo: clamp(2.75rem, 8dvh, 3.75rem);
+    --closed: 4.5rem;
+    --open: 13.5rem;
+    --tile: clamp(2rem, 5dvh, 2.5rem);
+    --logo: clamp(2rem, 4.5dvh, 2.25rem);
     display: grid;
     grid-template-columns: var(--closed) minmax(0, 1fr);
   }
   /* La colonne a toujours sa largeur ouverte, on n'en montre que les icônes : rien ne bouge à l'écran quand elle s'ouvre. */
   .admin-rail {
-    @apply no-scrollbar sticky top-0 z-40 flex h-dvh flex-col gap-1 overflow-y-auto px-3 py-4;
+    @apply no-scrollbar sticky top-0 z-40 flex h-dvh flex-col gap-0.5 overflow-y-auto border-r border-line bg-[#eceef0] px-2 py-3 text-ink;
     width: var(--open);
     clip-path: inset(0 calc(var(--open) - var(--closed)) 0 0);
     transition: clip-path 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -909,34 +1109,31 @@ dialog::backdrop {
   .admin-rail:hover:not(:has(dialog[open])),
   .admin-rail:not(:has(dialog[open])):has(:focus-visible) {
     clip-path: inset(0 -2rem 0 0);
-    box-shadow: 8px 0 24px rgb(11 29 54 / 0.18);
+    box-shadow: 8px 0 24px rgb(0 0 0 / 0.14);
   }
   .rail-garages {
-    @apply mb-2 grid gap-1.5 border-b border-white/20 pb-3;
+    @apply mb-3 grid gap-0.5 border-b border-black/10 pb-3;
   }
   .rail-tile {
-    @apply w-[3.75rem] rounded;
+    @apply w-14;
     height: var(--tile);
   }
   .rail-garages .rail-tile {
-    @apply rounded-full bg-white p-[3px];
+    @apply rounded-lg bg-white p-[3px];
     width: var(--logo);
     height: var(--logo);
-    margin-inline: calc((3.75rem - var(--logo)) / 2);
-  }
-  .rail-garages button {
-    @apply rounded-full;
+    margin-inline: calc((3.5rem - var(--logo)) / 2);
   }
   .nav-label {
     @apply whitespace-nowrap;
   }
   .admin-nav {
-    @apply flex min-h-0 flex-1 flex-col gap-1;
+    @apply flex min-h-0 flex-1 flex-col gap-0.5;
   }
   .admin-nav a,
   .search-button,
   .rail-garages button {
-    @apply w-full shrink-0 gap-3 rounded text-left text-white/90;
+    @apply w-full shrink-0 gap-2 rounded-lg text-left text-ink;
     height: var(--tile);
     display: flex;
     align-items: center;
@@ -944,41 +1141,49 @@ dialog::backdrop {
     transition: background-color 150ms;
   }
   .rail-garages button {
-    height: var(--logo);
+    height: calc(var(--logo) + 0.25rem);
   }
   .admin-nav a:hover,
   .search-button:hover,
   .rail-garages button:hover {
-    @apply bg-white/10 text-white;
+    @apply bg-black/5;
   }
   .admin-nav a:active,
   .search-button:active,
   .rail-garages button:active {
-    @apply bg-white/20;
+    @apply bg-black/10;
   }
-  .admin-nav a[aria-current] {
-    @apply text-white;
+  .admin-nav a[aria-current],
+  .rail-garages button[aria-pressed="true"] {
+    @apply bg-black/[0.08] font-bold;
   }
-  .admin-nav a[aria-current] .rail-tile {
-    @apply bg-white text-deep;
+  .admin-rail :focus-visible {
+    outline-color: rgb(var(--ink));
   }
   .admin-nav a:last-of-type,
   .admin-nav a[href="/admin/reglages"] {
     margin-top: auto;
   }
   .nav-count {
-    @apply right-0 -top-0.5;
+    @apply -top-0.5 right-1;
+  }
+  .rail-garages button[aria-pressed="true"] .rail-tile {
+    box-shadow: none;
   }
   .admin-main {
-    @apply m-4 px-7 pb-14 pt-6;
-  }
-  .admin-main:has(> .home-head) {
-    @apply m-0 px-5 pb-4 pt-5;
+    --pad: 1.5rem;
   }
 }
-@media (min-width: 1100px) {
-  .admin-main {
-    @apply px-10 pb-16 pt-8;
+/* Sur grand écran, le menu dit toujours ses mots : rien à survoler, rien à deviner. */
+@media (min-width: 1200px) {
+  .admin-shell {
+    --closed: var(--open);
+  }
+  .admin-rail,
+  .admin-rail:hover:not(:has(dialog[open])),
+  .admin-rail:not(:has(dialog[open])):has(:focus-visible) {
+    clip-path: none;
+    box-shadow: none;
   }
 }
 @media (max-width: 767px) {
@@ -992,7 +1197,7 @@ dialog::backdrop {
     @apply flex gap-1;
   }
   .rail-garages .rail-tile {
-    @apply size-12 rounded-full bg-white p-[3px];
+    @apply size-11 bg-white p-[3px];
   }
   .rail-garages .nav-label,
   .search-button .nav-label {
@@ -1000,12 +1205,6 @@ dialog::backdrop {
   }
   .search-button {
     @apply -mr-2 grid size-12 place-items-center;
-  }
-  .admin-main {
-    @apply m-2 px-4 pb-6 pt-4;
-  }
-  .admin-main:has(> .home-head) {
-    @apply m-0 px-3;
   }
   .admin-nav {
     @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(5,minmax(0,1fr))] border-t border-line bg-white;
@@ -1027,7 +1226,6 @@ dialog::backdrop {
   overflow: hidden;
   align-items: stretch;
   border: 1px solid #c3c9d6;
-  border-radius: 0.25em;
   background: #fff;
   font-weight: 700;
   line-height: 1.5;
@@ -1055,6 +1253,9 @@ dialog::backdrop {
 .palette {
   @apply mx-auto mb-0 mt-[12dvh] w-[min(40rem,calc(100vw-2rem))] overflow-hidden rounded-tile bg-white p-0 text-ink shadow-[0_24px_70px_rgb(20_22_40/.28)];
 }
+.palette input:focus-visible {
+  outline: none;
+}
 .palette[open] {
   animation: rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -1069,7 +1270,7 @@ dialog::backdrop {
 }
 
 .drawer {
-  @apply mb-0 ml-auto mr-0 mt-0 h-dvh max-h-none w-[29rem] max-w-full bg-white p-0 text-ink;
+  @apply mb-0 ml-auto mr-0 mt-0 h-dvh max-h-none w-[29rem] max-w-full bg-white p-0 text-ink md:my-2.5 md:mr-2.5 md:h-[calc(100dvh-1.25rem)] md:rounded-2xl;
   scrollbar-width: none;
 }
 .drawer[open] {
@@ -1089,7 +1290,10 @@ dialog::backdrop {
 }
 @media (max-width: 767px) {
   .drawer {
-    @apply mt-auto h-auto max-h-[92dvh] w-full rounded-t-[26px];
+    @apply mt-auto h-auto max-h-[92dvh] w-full;
+  }
+  .drawer {
+    border-radius: 1.25rem 1.25rem 0 0;
   }
   @keyframes drawer-in {
     from {
@@ -1126,59 +1330,228 @@ dialog::backdrop {
 
 /* Accueil : le planning du jour, puis les voitures à faire avancer. */
 .home-head {
-  @apply mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-4;
+  @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line py-3;
+  margin-inline: calc(var(--pad) * -1);
+  padding-inline: var(--pad);
 }
-.home-plan {
-  @apply mb-4;
+.home-plan,
+.home-work {
+  @apply border-b border-line;
+  margin-inline: calc(var(--pad) * -1);
 }
 .home-grid {
-  @apply grid gap-4;
+  @apply grid;
 }
 .home-side {
-  @apply grid min-w-0 content-start gap-4;
+  @apply grid min-w-0 content-start divide-y divide-line border-t border-line;
 }
-/* Le chiffre du mois : le seul panneau foncé, à la couleur du garage. */
+
+/* L'accueil des pièces : le stock à gauche, ce qui reste à faire à droite. */
+.desk {
+  margin-inline: calc(var(--pad) * -1);
+  @apply grid flex-1 xl:grid-cols-[minmax(0,1fr)_19rem];
+}
+.desk-list {
+  @apply min-w-0;
+}
+.desk-scan {
+  @apply flex items-center gap-3 border-b border-line py-2;
+  padding-inline: var(--pad);
+}
+.desk-scan:focus-within {
+  box-shadow: inset 0 0 0 2px rgb(var(--ink));
+}
+.desk-scan input {
+  @apply min-h-11 min-w-0 flex-1 bg-transparent text-lg focus-visible:outline-none max-sm:text-base;
+}
+.desk-sum {
+  @apply border-b border-line py-2.5 tabular-nums;
+  padding-inline: var(--pad);
+}
+.desk-work {
+  @apply border-line max-xl:row-start-1 max-xl:border-b xl:border-l;
+}
+.desk-work h2 {
+  @apply flex min-h-[3.75rem] items-center border-b border-line px-6 max-xl:sr-only;
+}
+.desk-work ul {
+  @apply max-xl:grid max-xl:grid-cols-2 lg:max-xl:grid-cols-3;
+}
+.desk-work a {
+  @apply flex min-h-12 items-center justify-between gap-4 border-b border-line px-6 py-2 font-semibold leading-snug hover:bg-mist max-xl:px-4;
+}
+.desk-work b {
+  @apply text-xl tabular-nums;
+}
+.desk-work a[data-empty] {
+  @apply font-medium text-dim;
+}
+/* L'assistant : une barre sur l'accueil, une bulle ailleurs, la même conversation. */
+.ask {
+  @apply z-20 bg-white py-2 md:sticky md:bottom-0 md:mt-auto md:py-3;
+}
+/* Sur téléphone, le champ reste sous le pouce, au-dessus du menu, comme dans une messagerie. */
+@media (max-width: 767px) {
+  .ask:not([data-open]) {
+    @apply fixed inset-x-0 border-t border-line px-2;
+    bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
+  }
+  .admin-main:has(> .ask:not([data-open])) {
+    padding-bottom: 5.5rem;
+  }
+  .admin-main:has(> .ask[data-open]) {
+    padding-bottom: 0;
+  }
+}
+.ask-bar {
+  @apply flex items-end gap-2 rounded bg-mist p-2 pl-4 md:pl-5;
+}
+.ask-bar:focus-within {
+  outline: 2px solid rgb(var(--ink));
+  outline-offset: 2px;
+}
+.ask-bar textarea {
+  @apply no-scrollbar min-h-11 min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 focus-visible:outline-none md:text-lg;
+  field-sizing: content;
+  max-height: 9rem;
+}
+.ask-bar button {
+  @apply grid size-11 shrink-0 place-items-center rounded bg-ink text-white transition-[transform,opacity] active:scale-95 disabled:cursor-wait disabled:opacity-60;
+}
+.ask-more {
+  @apply flex gap-x-6 px-2 font-semibold text-dim md:px-5;
+}
+.ask-more button {
+  @apply min-h-11 text-left underline-offset-4 hover:text-ink hover:underline;
+}
+.ask-head {
+  @apply flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-1.5 md:px-5;
+}
+.ask-head .link {
+  @apply min-h-11 decoration-current;
+}
+/* Sur téléphone ou écran peu haut, le champ seul : les voitures restent en vue. */
+@media (max-width: 767px), (max-height: 799px) {
+  .ask-examples {
+    display: none;
+  }
+}
+.ask-thread {
+  @apply flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-5 md:px-5;
+}
+/* Comme dans une messagerie : la réponse arrive juste au-dessus du champ. */
+.ask-turn:first-child {
+  margin-top: auto;
+}
+.ask-turn {
+  @apply grid justify-items-start gap-4 pt-6 first:pt-0;
+}
+.ask-turn > :not(.ask-said, .btn, p) {
+  @apply w-full;
+}
+.ask-said {
+  @apply ml-auto max-w-[85%] whitespace-pre-wrap rounded-tile bg-mist px-4 py-2.5;
+  overflow-wrap: anywhere;
+}
+.ask-list {
+  @apply mt-2 divide-y divide-line border-t border-line;
+}
+.ask-list :is(a, button) {
+  @apply grid min-h-14 w-full content-center py-2 text-left hover:bg-mist;
+}
+.ask-list span {
+  @apply text-dim;
+}
+.ask-job {
+  @apply flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-4;
+  overflow-wrap: anywhere;
+}
+.ask-job > :first-child {
+  flex-basis: 16rem;
+}
+/* La conversation prend la place du planning, elle ne se pose pas par-dessus. */
+.admin-main:has(> .ask[data-open]) > :not(.ask) {
+  display: none;
+}
+.ask[data-open] {
+  @apply flex flex-col overflow-hidden bg-white p-0 md:static md:mt-0 md:p-0;
+  height: calc(100dvh - 7.75rem - 1px - env(safe-area-inset-bottom));
+}
+.ask[data-open] > .ask-thread {
+  @apply mx-auto w-full max-w-3xl;
+}
+.ask[data-open] > .ask-bar {
+  @apply mx-auto mb-2 max-w-3xl md:mb-3;
+  width: calc(100% - 1.5rem);
+}
+.bubble {
+  @apply fixed right-4 z-[35] grid size-14 place-items-center rounded-full bg-ink text-white transition-transform active:scale-95 print:hidden;
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  box-shadow: 0 6px 20px rgb(20 22 40 / 0.28);
+}
+.bubble-panel {
+  @apply fixed inset-x-2 z-[35] flex flex-col overflow-hidden rounded-tile bg-white shadow-[0_24px_70px_rgb(20_22_40/.28)] print:hidden;
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  height: min(38rem, 72dvh);
+  animation: rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bubble-panel .ask-bar {
+  @apply mx-3 mb-3;
+}
+.bubble-panel .ask-bar textarea {
+  @apply text-base;
+}
+@media (max-width: 767px) {
+  .admin-shell:has(.bubble) .admin-main {
+    padding-bottom: 5rem;
+  }
+}
+@media (min-width: 768px) {
+  .ask[data-open] {
+    height: 100dvh;
+  }
+  .bubble {
+    @apply bottom-6 right-6;
+  }
+  .bubble-panel {
+    @apply bottom-6 left-auto right-6 w-[27rem];
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble-panel {
+    animation: none;
+  }
+}
+
 .chart {
-  @apply rounded-tile p-5 text-white;
-  --dim: 224 227 233;
-  --line: 255 255 255;
-  background: linear-gradient(160deg, rgb(var(--rail)), rgb(var(--deep)));
-}
-.home-orders {
-  @apply bg-[#ffe45c];
-  --dim: 74 66 20;
-  --line: 214 184 40;
-}
-.garage-now {
-  @apply flex items-center gap-1.5 font-semibold text-dim;
+  @apply px-4 py-5 md:px-6;
 }
 @media (min-width: 1280px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr) 21rem;
   }
+  .home-side {
+    @apply border-l border-t-0;
+  }
 }
 /* L'accueil sur un écran : tout s'arrête à la hauteur de « Réglages », en bas de la colonne. */
 @media (min-width: 1024px) and (min-height: 620px) {
   .admin-main:has(> .home-head) {
-    @apply flex h-dvh flex-col pb-4;
-    padding-top: clamp(0.75rem, 2dvh, 1.25rem);
-  }
-  .home-head {
-    margin-bottom: clamp(0.5rem, 1.4dvh, 1rem);
+    @apply flex h-dvh flex-col pb-0;
   }
   .home-plan {
-    @apply mb-3 px-4 pb-2 pt-3;
+    @apply px-6 pb-3 pt-3;
   }
   .home-work {
     @apply flex-1;
     min-height: 15rem;
   }
   .home-grid {
-    @apply h-full gap-3;
+    @apply h-full;
     grid-template-rows: minmax(0, 1fr) auto;
   }
   .cars {
-    @apply flex h-full min-h-0 flex-col px-4 pb-1 pt-2;
+    @apply flex h-full min-h-0 flex-col px-6 pb-1 pt-2;
   }
   .cars .stages {
     @apply mt-2 shrink-0;
@@ -1231,7 +1604,7 @@ dialog::backdrop {
     grid-template-rows: minmax(0, 1fr);
   }
   .home-side {
-    @apply flex min-h-0 flex-col gap-3;
+    @apply flex min-h-0 flex-col;
   }
   .chart {
     @apply min-h-0 flex-1 flex-col items-stretch p-5;
@@ -1278,7 +1651,7 @@ dialog::backdrop {
     display: none;
   }
 }
-@media (min-width: 1440px) and (min-height: 620px) {
+@media (min-width: 1640px) and (min-height: 620px) {
   .car-list .car-row {
     grid-template-columns: 7.5rem minmax(13rem, 1.15fr) minmax(8.25rem, 0.8fr) minmax(10rem, 0.95fr) 14.25rem;
   }
@@ -1294,7 +1667,7 @@ dialog::backdrop {
   @apply flex gap-1 rounded bg-mist p-1;
 }
 .views {
-  @apply mb-3 bg-white;
+  @apply mb-0 bg-white;
 }
 .views button,
 .choice span {
@@ -1358,28 +1731,35 @@ dialog::backdrop {
 .plan-time {
   @apply truncate tabular-nums;
 }
-.plan-proluxe {
-  --solid: #d5111b;
-  --pale: #fde4e5;
-  --word: #8e0b12;
-}
-.plan-centrale {
-  --solid: #0068b8;
-  --pale: #dcecfa;
-  --word: #004a86;
-}
 .plan-work {
-  background: var(--solid);
-  color: #fff;
+  @apply text-white;
+  background: rgb(var(--live));
 }
 .plan-wait {
-  background: var(--pale);
-  color: var(--word);
-  box-shadow: inset 0 0 0 1.5px var(--solid);
+  @apply bg-line;
+}
+/* La voiture tenue suit la souris, les autres s'écartent. */
+.plan[data-holding],
+.plan[data-holding] * {
+  @apply cursor-grabbing select-none;
+}
+.plan-slot[data-held] {
+  z-index: 20;
+}
+.plan-slot[data-held] .plan-car {
+  filter: none;
+  transform: none;
+  box-shadow: 0 10px 26px rgb(20 22 40 / 0.24);
+}
+.plan-slot:has([data-lit]),
+.plan-slot:focus-within {
+  z-index: 15;
+}
+.plan-car[data-lit] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgb(var(--ink));
 }
 .plan-done {
-  background: var(--pale);
-  color: var(--word);
+  @apply bg-mist text-dim;
 }
 .plan-now-layer {
   @apply pointer-events-none absolute z-[5];
@@ -1426,6 +1806,10 @@ dialog::backdrop {
     left: calc(var(--at) * 100%);
     width: calc(var(--span) * 100%);
     height: var(--row, 4.75rem);
+    transition: left 160ms cubic-bezier(0.2, 0.8, 0.2, 1), top 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .plan-wait {
+    @apply cursor-grab;
   }
   .plan-now-layer {
     inset: 0 0 0 var(--name);
@@ -1516,70 +1900,69 @@ dialog::backdrop {
   }
 }
 
-/* Les étapes, dans l'ordre : chacune pointe vers la suivante. */
+/* Les étapes, dans l'ordre de l'atelier. Une étape touchée filtre la liste, le trait passe sous elle. */
 .stages {
-  @apply mt-4 grid grid-cols-3 gap-1.5 md:grid-cols-6 md:gap-0;
-}
-/* Du jaune, il faut agir, au vert, la voiture repart : la même teinte se retrouve sur chaque ligne. */
-[data-stage="call"] {
-  --stage: #ffd23f;
-}
-[data-stage="wait"] {
-  --stage: #f2dc5c;
-}
-[data-stage="work"] {
-  --stage: #cfdc62;
-}
-[data-stage="bill"] {
-  --stage: #a3d572;
-}
-[data-stage="send"] {
-  --stage: #7acb8b;
-}
-[data-stage="return"] {
-  --stage: #54bd94;
+  @apply mt-3 grid grid-cols-3 border-b border-line md:grid-cols-6;
 }
 .stages button {
-  @apply flex min-h-16 flex-col justify-center rounded px-3 text-left text-sm font-semibold leading-tight text-ink transition-[filter] duration-150;
-  background: var(--stage);
-}
-.stages button:hover {
-  filter: brightness(0.93);
+  @apply relative flex min-h-14 flex-col justify-center rounded-t-lg px-3 text-left text-sm font-semibold leading-tight text-dim transition-colors duration-150 hover:bg-mist hover:text-ink;
 }
 .stages button:disabled {
-  @apply bg-mist text-dim;
+  @apply pointer-events-none opacity-55;
+}
+.stages button::after {
+  @apply absolute inset-x-0 -bottom-px h-[3px] origin-left bg-ink;
+  content: "";
+  transform: scaleX(0);
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .stages button[aria-pressed="true"] {
-  @apply bg-ink text-white;
+  @apply text-ink;
 }
-.car-stage {
-  @apply w-max rounded-md px-2 text-[0.9375rem] font-bold leading-6;
-  background: var(--stage);
+.stages button[aria-pressed="true"]::after {
+  transform: none;
 }
 .stages button:focus-visible {
   outline-offset: -4px;
 }
 .stage-count {
-  @apply text-xl font-bold leading-6 tabular-nums;
+  @apply text-xl font-bold leading-6 tabular-nums text-ink;
 }
-@media (min-width: 768px) {
-  .stages button {
-    @apply rounded-none pl-6 pr-2;
-    margin-right: -0.5rem;
-    clip-path: polygon(0 0, calc(100% - 0.875rem) 0, 100% 50%, calc(100% - 0.875rem) 100%, 0 100%, 0.875rem 50%);
-  }
-  .stages button:first-child {
-    @apply rounded-l pl-4;
-    clip-path: polygon(0 0, calc(100% - 0.875rem) 0, 100% 50%, calc(100% - 0.875rem) 100%, 0 100%);
-  }
-  .stages button:last-child {
-    margin-right: 0;
-  }
+.car-stage {
+  @apply font-bold leading-6;
+}
+.car-stage[data-stage="work"] {
+  color: rgb(var(--live));
 }
 
 .car-row {
   @apply grid items-center gap-x-4 gap-y-3 py-4;
   grid-template: "name plate" "state state" "acts acts" / minmax(0, 1fr) auto;
+}
+.car-list .car-row {
+  @apply -mx-3 px-3;
+  animation: settle 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: background-color 150ms;
+}
+.car-row[data-lit] {
+  @apply bg-mist;
+}
+.car-row[data-lit] .act:not(.act-main) {
+  @apply bg-line;
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .car-list .car-row {
+    animation: none;
+  }
+  .plan-slot {
+    transition: none !important;
+  }
 }
 .car-plate {
   @apply justify-self-start text-[0.9375rem];
@@ -1625,13 +2008,7 @@ dialog::backdrop {
   @apply bg-ink text-white;
 }
 .act-main:hover {
-  @apply bg-[#3a4152];
-}
-.home-side .act {
-  background: #fff;
-}
-.home-side .act:hover {
-  @apply bg-white/70;
+  @apply bg-[#3a3d44];
 }
 @media (max-width: 767px) {
   .car-acts .act {
@@ -1669,21 +2046,20 @@ dialog::backdrop {
   @apply block truncate text-[0.9375rem] text-dim;
 }
 
+/* Des onglets posés sur le filet, celui qui est ouvert se souligne. */
 .segments {
-  @apply flex w-max max-w-full gap-1 overflow-x-auto rounded bg-mist p-1;
+  @apply no-scrollbar flex flex-nowrap justify-start gap-x-6 overflow-x-auto;
 }
 .segments a {
-  @apply flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-4 font-semibold text-dim transition-colors duration-150 hover:text-ink;
+  @apply flex min-h-[3.25rem] shrink-0 items-center gap-2 border-b-[3px] border-transparent pt-[3px] font-semibold text-dim transition-colors duration-150 hover:text-ink;
 }
 .segments a[aria-current] {
-  @apply bg-white text-ink shadow-[0_1px_2px_rgb(20_22_40/.08)];
+  @apply border-ink text-ink;
+}
+.segments a:focus-visible {
+  outline-offset: -4px;
 }
 
-@media (min-width: 768px) {
-  .admin-nav .phone-only {
-    display: none;
-  }
-}
 @media (max-width: 767px) {
   .admin-nav .desk-only {
     display: none;
@@ -1696,19 +2072,16 @@ dialog::backdrop {
 /* ---------- Facture à l'écran : une feuille A4 dont tout grandit avec sa largeur ---------- */
 
 .garage-choice {
-  @apply flex min-h-14 flex-1 items-center justify-center gap-2.5 rounded-lg px-4 font-bold text-dim sm:flex-none;
-}
-.garage-choice[aria-current] {
-  @apply bg-white text-ink;
+  @apply gap-2.5 font-bold;
 }
 .sheet {
   --garage: #e4121c;
   --tint: #fde9ea;
   --rule: #c3d0de;
   container-type: inline-size;
-  @apply overflow-hidden rounded-md bg-white text-ink shadow-[0_0_0_1px_rgb(11_29_54/.08),0_18px_44px_rgb(0_56_112/.16)];
+  @apply overflow-hidden border border-[#b9bdc4] bg-white text-ink;
 }
-.sheet[data-site-color="CENTRALE"] {
+.sheet:not([data-site-color="PROLUXE"]) {
   --garage: #0070c4;
   --tint: #e2f0fb;
 }
@@ -1898,16 +2271,8 @@ dialog::backdrop {
 /* ---------- Connexion au back-office ---------- */
 
 .login {
-  --brand: 0 112 196;
-  @apply relative isolate grid min-h-dvh place-items-center overflow-hidden bg-brand px-5 py-10;
-}
-.login::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: rgb(var(--action));
-  clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
+  @apply grid min-h-dvh place-items-center px-5 py-10;
+  background: rgb(var(--ground));
 }
 
 /* ---------- Rangement : le scan à gauche, les armoires à droite ---------- */
@@ -1928,7 +2293,7 @@ dialog::backdrop {
   @apply size-full object-cover;
 }
 .scan-line {
-  @apply absolute inset-x-[12%] top-1/2 h-0.5 bg-sun;
+  @apply absolute inset-x-[12%] top-1/2 h-0.5 bg-white;
 }
 /* L'étagère, écrite comme sur son étiquette. */
 .scan-place {
@@ -1938,7 +2303,7 @@ dialog::backdrop {
   @apply text-[3.5rem] font-bold leading-none tabular-nums tracking-tight;
 }
 .scan-place[data-found] {
-  @apply bg-sun text-ink;
+  @apply bg-live text-white;
 }
 
 .scan-photo {
@@ -1950,13 +2315,13 @@ dialog::backdrop {
   grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
 }
 .cabinet {
-  @apply overflow-hidden rounded bg-brand px-2 pb-2 text-white;
+  @apply overflow-hidden rounded-xl bg-brand px-1.5 pb-1.5 text-white;
 }
 .cabinet h2 {
   @apply truncate px-1.5 py-2 text-lg font-bold;
 }
 .cabinet ul {
-  @apply grid gap-1.5;
+  @apply grid gap-px;
 }
 .cabinet button {
   @apply flex min-h-12 w-full items-center justify-between gap-2 rounded-sm bg-white px-3 text-ink;
@@ -1975,10 +2340,82 @@ dialog::backdrop {
   @apply text-sm tabular-nums text-dim;
 }
 .cabinet button[data-lit] {
-  @apply bg-sun;
+  @apply bg-live text-white;
 }
 .cabinet button[data-lit] span {
-  @apply text-ink;
+  @apply text-white;
+}
+
+/* ---------- Le comptage, rangée par rangée ---------- */
+
+.count-page {
+  @apply grid content-start gap-x-10 lg:grid-cols-[24rem_minmax(0,1fr)];
+}
+.count-tools {
+  @apply grid content-start gap-3 py-4 lg:sticky lg:top-0;
+}
+.count-shelf {
+  @apply flex items-center gap-4 bg-ink p-3 leading-snug text-white;
+}
+.count-shelf > b {
+  @apply text-[2.75rem] font-bold leading-none tabular-nums tracking-tight;
+}
+.count-shelf p {
+  @apply min-w-0 flex-1;
+}
+.count-next {
+  @apply flex min-h-14 shrink-0 items-center gap-1 bg-white pl-4 pr-2 text-xl font-bold tabular-nums text-ink active:bg-line;
+}
+.count-lines {
+  @apply border-line lg:border-l;
+  margin-right: calc(var(--pad) * -1);
+}
+@media (max-width: 1023px) {
+  .count-lines {
+    @apply border-t;
+    margin-left: calc(var(--pad) * -1);
+  }
+}
+.count-lines li {
+  @apply grid items-center gap-3 border-b border-line py-2.5 leading-snug;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  padding-inline: var(--pad);
+}
+.count-lines li[data-stop] {
+  @apply bg-mist;
+}
+.count-photo {
+  @apply relative grid size-14 place-items-center overflow-hidden bg-mist disabled:opacity-60;
+}
+li[data-stop] .count-photo {
+  @apply bg-line;
+}
+.count-amount {
+  @apply flex items-center border border-line;
+}
+.count-amount b {
+  @apply min-w-9 text-center text-lg tabular-nums;
+}
+.count-key {
+  @apply grid h-12 w-10 place-items-center hover:bg-mist active:bg-line disabled:opacity-40;
+}
+/* La bulle couvrirait le « plus » des dernières lignes. */
+.admin-shell:has(.count-page) .bubble {
+  display: none;
+}
+.count-page .cabinets {
+  @apply py-4;
+}
+
+/* Sur ordinateur, tout se resserre d'un cran ; au doigt, les cibles restent larges. */
+@media (min-width: 768px) {
+  [data-site="ADMIN"].admin-shell :is(.btn, .field:not(.cell-field, textarea)) {
+    min-height: 2.625rem;
+    padding-block: 0.375rem;
+  }
+  [data-site="ADMIN"].admin-shell .btn {
+    padding-inline: 1.125rem;
+  }
 }
 
 /* Étiquettes à coller : 62 × 40 mm, trois par ligne sur une feuille A4. */
@@ -2023,5 +2460,451 @@ dialog::backdrop {
   .admin-main {
     margin: 0;
     padding: 0;
+  }
+}
+
+/* L'heure n'a sa place que dans la barre de l'accueil sur tablette. */
+.os-clock {
+  display: none;
+}
+.app-icon {
+  --tile-1: #565d69;
+  --tile-2: #24282f;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
+}
+.app-icon[data-icon="calendar"] {
+  --tile-1: #fff;
+  --tile-2: #eceef0;
+}
+.app-icon[data-icon="scan"] {
+  --tile-1: #18a06a;
+  --tile-2: #0a6b45;
+}
+.wallpaper {
+  @apply pointer-events-none fixed inset-0 -z-10 size-full;
+}
+.admin-shell:has(.wallpaper) {
+  @apply isolate bg-transparent;
+}
+.admin-main:has(> .tiles) {
+  background: transparent;
+}
+
+/* Accueil du téléphone : le calendrier en grand, les applis dessous, le quotidien dans le dock. */
+.tiles {
+  @apply mx-auto flex w-full max-w-lg flex-col gap-4 pt-1 text-white;
+  min-height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom));
+}
+.tile-calendar {
+  @apply grid overflow-hidden rounded-[1.625rem] bg-white text-ink;
+  grid-template-columns: clamp(6.75rem, 35vw, 8.5rem) minmax(0, 1fr);
+  box-shadow: 0 8px 28px rgb(10 30 28 / 0.18);
+}
+.tile-day {
+  @apply flex flex-col items-start justify-center pl-[clamp(0.875rem,4vw,1.25rem)] py-4 text-[1.0625rem] font-semibold leading-6 active:bg-mist;
+}
+.tile-day > :first-child {
+  color: rgb(var(--live));
+}
+.tile-day b {
+  @apply -ml-1 text-[clamp(4.5rem,23vw,5.5rem)] font-medium leading-none tracking-[-0.05em] tabular-nums;
+}
+.tile-cars {
+  @apply grid content-center py-3 pr-2;
+}
+.tile-cars a {
+  @apply relative grid min-h-[3.25rem] content-center gap-x-2 rounded-lg px-3 active:bg-mist;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.tile-cars a::before {
+  content: "";
+  @apply absolute inset-y-1.5 left-0 w-[3px] rounded-full;
+  background: rgb(var(--live));
+}
+.tile-cars time {
+  @apply order-2 whitespace-nowrap text-sm leading-5 text-dim tabular-nums;
+}
+.tile-cars b {
+  @apply truncate leading-5;
+}
+.tile-cars a > span {
+  @apply order-3 col-span-2 truncate text-sm leading-5 text-dim;
+}
+.tile-free {
+  @apply px-3 py-1.5 text-[0.9375rem] text-dim;
+}
+.tile-week {
+  @apply col-span-2 mx-3 grid grid-cols-7 border-t border-line py-2;
+}
+.tile-week a {
+  @apply grid min-h-14 content-center justify-items-center gap-0.5 rounded-lg text-xs font-semibold text-dim active:bg-mist;
+}
+.tile-week b {
+  @apply grid size-8 place-items-center rounded-full text-[1.0625rem] text-ink tabular-nums;
+}
+.tile-week a[aria-current] b {
+  @apply text-white;
+  background: rgb(var(--live));
+}
+.tile-week i {
+  @apply size-[5px] rounded-full;
+}
+.tile-week i[data-busy] {
+  @apply bg-dim;
+}
+.tile-actions {
+  @apply col-span-2 flex flex-wrap gap-2 px-3 pb-3;
+}
+.tile-actions a {
+  @apply flex min-h-11 flex-auto items-center justify-center whitespace-nowrap rounded-xl bg-mist px-3 font-semibold transition-transform duration-100 active:scale-[0.97];
+}
+.tile-actions a[data-waiting] {
+  @apply text-white;
+  background: rgb(var(--live));
+}
+.phone-apps,
+.phone-dock {
+  @apply grid grid-cols-4 gap-y-4;
+}
+.phone-app {
+  @apply grid justify-items-center gap-1 text-center text-[clamp(0.6875rem,3.1vw,0.75rem)] font-semibold leading-4;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+.phone-app > span {
+  @apply relative block size-[3.875rem] transition-[scale,filter] duration-150 ease-out;
+}
+.phone-app:active > span {
+  scale: 0.92;
+  filter: brightness(0.8);
+}
+.phone-app .nav-count {
+  @apply -right-1.5 -top-1.5 left-auto;
+  text-shadow: none;
+}
+.phone-dock {
+  @apply mt-auto rounded-[1.75rem] bg-white/30 px-1 py-3;
+  backdrop-filter: blur(24px) saturate(1.6);
+}
+.phone-dock .phone-app {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+.tiles-end {
+  @apply flex items-center justify-center gap-8 text-sm font-semibold;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+}
+.tiles-end a,
+.tiles-end button {
+  @apply min-h-11 content-center no-underline;
+}
+/* Accueil sur tablette : la colonne devient une bande vitrée en haut de l'écran. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .admin-shell:has(.tiles) {
+    @apply flex h-dvh flex-col;
+    & .admin-nav {
+      display: none;
+    }
+    & .admin-rail,
+    & .admin-rail:hover:not(:has(dialog[open])),
+    & .admin-rail:not(:has(dialog[open])):has(:focus-visible) {
+      @apply relative z-50 h-10 w-full flex-row items-center gap-1 overflow-visible bg-white/60 px-3 py-0 text-ink;
+      clip-path: none;
+      box-shadow: none;
+      backdrop-filter: blur(24px) saturate(1.6);
+    }
+    & .admin-rail > :not(dialog, :has(dialog)) :focus-visible,
+    & .search-button:focus-visible {
+      outline-color: rgb(var(--ink));
+    }
+    & .rail-garages {
+      @apply m-0 mr-auto flex gap-1 border-0 p-0;
+    }
+    & .rail-garages button,
+    & .search-button {
+      @apply h-8 w-auto gap-2 rounded-md pl-1 pr-2.5 text-sm text-ink hover:bg-black/5 hover:text-ink active:bg-black/10;
+    }
+    & .rail-garages .rail-tile {
+      @apply m-0 size-7 rounded-md p-0.5;
+    }
+    & .rail-garages button[aria-pressed="true"] {
+      @apply bg-black/10;
+    }
+    & .rail-garages button[aria-pressed="true"] .rail-tile {
+      box-shadow: none;
+    }
+    & .rail-garages button[data-off] {
+      opacity: 0.65;
+    }
+    & .rail-garages button[data-off] .rail-tile {
+      transform: none;
+    }
+    & .search-button .rail-tile {
+      @apply size-7;
+    }
+    & .os-clock {
+      @apply block whitespace-nowrap px-2 text-sm font-semibold tabular-nums;
+    }
+    & .admin-main {
+      @apply relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-transparent;
+    }
+  }
+}
+
+/* Accueil de l'ordinateur : des blocs blancs sur un fond gris, comme les widgets d'un Mac. */
+.desk-home {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .tiles {
+    display: none;
+  }
+  .admin-shell:has(.desk-home) {
+    background: #f4f5f6;
+  }
+  .admin-main:has(> .desk-home) {
+    @apply flex min-h-dvh flex-col bg-transparent pb-0 pt-0;
+  }
+  .admin-main:has(> .desk-home) > .ask {
+    @apply mx-auto w-full max-w-[90rem] pb-3 pt-4;
+    background: linear-gradient(to top, #f4f5f6 85%, transparent);
+  }
+  .admin-main:has(> .desk-home) > .ask .ask-bar {
+    @apply rounded-2xl bg-white/80;
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 8px 28px rgb(0 0 0 / 0.1);
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+  .admin-main:has(> .desk-home) > .ask .ask-examples {
+    display: none;
+  }
+  .desk-home {
+    @apply mx-auto grid w-full max-w-[90rem] flex-1 grid-cols-12 content-start gap-4 pb-0 pt-3.5;
+  }
+  .desk-home > header {
+    @apply col-span-12 flex items-center gap-2.5;
+  }
+  .desk-home h1 {
+    @apply mr-auto text-[2rem] font-bold leading-tight tracking-[-0.03em] first-letter:uppercase;
+  }
+  .desk-home > header .btn {
+    @apply whitespace-nowrap;
+  }
+  .desk-home > header .btn-line {
+    @apply border-transparent bg-black/[0.06] hover:bg-black/10;
+  }
+  .widget {
+    @apply flex min-w-0 flex-col rounded-[1.25rem] bg-white px-5 py-3.5;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.03);
+  }
+  [data-widget="day"] {
+    @apply col-span-8;
+  }
+  [data-widget="money"] {
+    @apply col-span-4;
+  }
+  [data-widget="work"],
+  [data-widget="bills"],
+  [data-widget="stock"] {
+    @apply col-span-4;
+  }
+  [data-garage="PROLUXE"] [data-widget="bills"] {
+    @apply col-span-8;
+  }
+  /* Aux pièces, le stock passe devant les voitures. */
+  [data-garage="PIECES"] {
+    & [data-widget="stock"] {
+      @apply order-1 col-span-8;
+    }
+    & [data-widget="money"] {
+      @apply order-2;
+    }
+    & [data-widget="work"],
+    & [data-widget="bills"] {
+      @apply order-3;
+    }
+    & [data-widget="day"] {
+      @apply order-3 col-span-4;
+    }
+    & .widget-week {
+      display: none;
+    }
+    & .day-car .plate {
+      display: none;
+    }
+  }
+  .widget-head {
+    @apply mb-1 flex min-h-9 items-center justify-between;
+  }
+  .widget-head h2,
+  .widget .chart h2 {
+    @apply text-lg font-bold leading-9 tracking-[-0.015em];
+  }
+  .widget-head a,
+  .widget-rest {
+    @apply -mr-2 rounded-lg px-2 py-1.5 font-semibold hover:bg-mist active:bg-line;
+    color: rgb(var(--live));
+  }
+  .widget-rest {
+    @apply -ml-2 mr-auto;
+  }
+  .widget-list > li + li {
+    @apply border-t border-line;
+  }
+  .widget-list b {
+    @apply block truncate font-semibold text-ink;
+  }
+  .widget-list a {
+    @apply -mx-2 rounded-lg px-2 transition-colors duration-100 hover:bg-mist active:bg-line;
+  }
+  .widget-empty {
+    @apply py-5 text-dim;
+  }
+  .day-car,
+  .bill-line {
+    @apply flex min-h-[3.375rem] items-center gap-3.5 py-1 text-sm leading-5 text-dim;
+  }
+  .day-car b,
+  .bill-line b,
+  .part-line b {
+    @apply text-base leading-6;
+  }
+  .day-car time {
+    @apply w-14 shrink-0 text-base font-semibold text-ink tabular-nums;
+  }
+  .day-car > span:not(.plate) {
+    @apply min-w-0 flex-1 truncate;
+  }
+  .day-car em {
+    @apply w-[4.75rem] shrink-0 text-right not-italic;
+  }
+  .day-car[data-done] :is(b, time) {
+    @apply text-dim;
+  }
+  .widget-week {
+    @apply mt-auto grid grid-cols-7 gap-1 pb-1.5 pt-3;
+  }
+  .widget-week a {
+    @apply grid justify-items-center rounded-xl bg-mist py-1.5 text-sm leading-5 text-dim transition-colors duration-100 hover:bg-line;
+  }
+  .widget-week b {
+    @apply text-xl font-semibold leading-7 text-ink tabular-nums;
+  }
+  .widget-week a[aria-current],
+  .widget-week a[aria-current] b {
+    @apply text-white;
+  }
+  .widget-week a[aria-current] {
+    background: rgb(var(--live));
+  }
+  .work-line {
+    @apply flex min-h-11 items-center justify-between gap-3 font-semibold;
+  }
+  .work-line b {
+    @apply text-xl font-bold tabular-nums;
+  }
+  .work-line[data-empty],
+  .work-line[data-empty] b {
+    @apply font-medium text-dim;
+  }
+  .bill-line > span {
+    @apply min-w-0 truncate tabular-nums;
+  }
+  .bill-line > span:last-child {
+    @apply ml-auto shrink-0 text-right;
+  }
+  .part-line {
+    @apply flex min-h-[3.375rem] items-center gap-3.5 py-1;
+  }
+  .part-line .thumb {
+    @apply shrink-0 rounded-lg;
+  }
+  .part-line a {
+    @apply min-w-0 flex-1 truncate text-sm leading-5 text-dim;
+  }
+  .widget .chart {
+    @apply flex h-full flex-col items-stretch p-0;
+  }
+  .widget .chart-body {
+    @apply mt-5 grid min-h-[9rem] flex-1;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .widget .chart-plot {
+    height: auto;
+  }
+  .widget .chart .chart-legend {
+    @apply mt-4 flex;
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .day-car .plate {
+    display: none;
+  }
+  .widget-week span {
+    @apply text-xs;
+  }
+}
+@media (max-width: 1023px) {
+  /* Les noms des applis se lisent en blanc sur le fond. */
+  .wallpaper {
+    filter: brightness(0.72);
+  }
+  .admin-main:has(> .tiles) {
+    padding: 0.5rem 1rem 5.25rem;
+  }
+  .admin-main:has(> .tiles) > .ask:not([data-open]) {
+    @apply mx-auto w-full max-w-lg border-0 bg-transparent px-4 py-0;
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    & .ask-more {
+      display: none;
+    }
+    & .ask-bar {
+      @apply rounded-2xl bg-white/85 p-1.5 pl-4;
+      box-shadow: 0 6px 24px rgb(0 0 0 / 0.2);
+      backdrop-filter: blur(24px) saturate(1.6);
+    }
+  }
+}
+@media (max-width: 767px) {
+  .admin-shell:has(.tiles) {
+    @apply pb-0;
+    & .admin-nav {
+      display: none;
+    }
+    & .admin-rail {
+      @apply bg-transparent text-white;
+    }
+  }
+  .admin-main:has(> .tiles) > .ask[data-open] {
+    @apply -mx-4 rounded-t-2xl;
+    height: calc(100dvh - 4.25rem);
+  }
+  /* Dans une appli : un haut clair et une barre d'onglets vitrée, comme sur un iPhone. */
+  .admin-shell:not(:has(.tiles)) .admin-rail {
+    /* Sans flou : la barre du bas vit dedans, un flou la décrocherait du bas de l'écran. */
+    @apply sticky top-0 z-30 border-b border-line bg-white text-ink;
+  }
+  .admin-shell thead th {
+    top: 3.8125rem;
+  }
+  .rail-garages .rail-tile {
+    @apply rounded-xl;
+  }
+  .admin-nav {
+    @apply bg-white/85;
+    backdrop-filter: blur(24px) saturate(1.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .phone-app > span,
+  .tile-actions a {
+    transition: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .phone-dock,
+  .admin-nav,
+  .ask-bar {
+    backdrop-filter: none;
+    background-color: #dfe5e4;
   }
 }

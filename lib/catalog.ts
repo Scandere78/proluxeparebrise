@@ -1,9 +1,11 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { z } from "zod";
+import { compact } from "@/lib/barcode";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { literal } from "@/lib/like";
+import type { Shop } from "@/lib/sites";
 
 export const CATALOG_TAG = "catalogue";
 export const PAGE_SIZE = 24;
@@ -28,7 +30,7 @@ const cardSelect = {
   labelNoiseDb: true,
   labelSnow: true,
   eprelId: true,
-  category: { select: { name: true, slug: true } },
+  category: { select: { name: true, slug: true, site: true } },
   images: { select: { id: true }, orderBy: { position: "asc" }, take: 1 },
 } satisfies Prisma.ProductSelect;
 
@@ -53,23 +55,35 @@ export type Filters = z.infer<typeof filtersSchema>;
 const words = (q: string) => q.split(/\s+/).filter(Boolean).slice(0, 5);
 
 export const searchProducts = unstable_cache(
-  async (f: Filters) => {
+  async (site: Shop, f: Filters) => {
+    // « W962 » doit trouver « W 962/15 » : une référence se compare sans ses espaces ni ses barres.
+    const code = compact(f.q ?? "");
+    const sameCode =
+      code.length > 2 && /\d/.test(code)
+        ? await db.$queryRaw<{ id: string }[]>`
+            SELECT "id" FROM "Product" WHERE "published" AND upper(regexp_replace("reference", '[^A-Za-z0-9]', '', 'g')) LIKE ${`%${code}%`} LIMIT 200`
+        : [];
     const where: Prisma.ProductWhereInput = {
       published: true,
-      category: f.rayon ? { slug: f.rayon } : undefined,
+      category: { site, slug: f.rayon },
       width: f.largeur,
       height: f.hauteur,
       diameter: f.diametre,
       season: f.saison,
       condition: f.etat,
-      AND: f.q
-        ? words(f.q).map((word) => ({
-            OR: [
-              { name: { contains: literal(word), mode: "insensitive" as const } },
-              { brand: { contains: literal(word), mode: "insensitive" as const } },
-              { reference: { contains: literal(word), mode: "insensitive" as const } },
-            ],
-          }))
+      OR: f.q
+        ? [
+            { id: { in: sameCode.map(({ id }) => id) } },
+            {
+              AND: words(f.q).map((word) => ({
+                OR: [
+                  { name: { contains: literal(word), mode: "insensitive" as const } },
+                  { brand: { contains: literal(word), mode: "insensitive" as const } },
+                  { reference: { contains: literal(word), mode: "insensitive" as const } },
+                ],
+              })),
+            },
+          ]
         : undefined,
     };
     const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
@@ -88,9 +102,9 @@ export const searchProducts = unstable_cache(
 );
 
 export const getCategories = unstable_cache(
-  () =>
+  (site: Shop) =>
     db.category.findMany({
-      where: { products: { some: { published: true } } },
+      where: { site, products: { some: { published: true } } },
       orderBy: [{ position: "asc" }, { name: "asc" }],
       select: { name: true, slug: true },
     }),
@@ -102,7 +116,7 @@ export const getCategories = unstable_cache(
 export const getTyreSizes = unstable_cache(
   async () => {
     const rows = await db.product.findMany({
-      where: { published: true, width: { not: null }, height: { not: null }, diameter: { not: null } },
+      where: { published: true, category: { site: "CENTRALE" }, width: { not: null }, height: { not: null }, diameter: { not: null } },
       distinct: ["width", "height", "diameter"],
       select: { width: true, height: true, diameter: true },
       orderBy: [{ width: "asc" }, { height: "asc" }, { diameter: "asc" }],
@@ -114,9 +128,9 @@ export const getTyreSizes = unstable_cache(
 );
 
 export const getProduct = unstable_cache(
-  (slug: string) =>
+  (site: Shop, slug: string) =>
     db.product.findFirst({
-      where: { slug, published: true },
+      where: { slug, published: true, category: { site } },
       select: {
         ...cardSelect,
         reference: true,
@@ -129,12 +143,12 @@ export const getProduct = unstable_cache(
 );
 
 /** L'accueil reste debout si la base ne répond pas : la section catalogue s'efface. */
-export async function getHomeCatalog() {
+export async function getHomeCatalog(site: Shop) {
   try {
     const [{ products }, sizes, categories] = await Promise.all([
-      searchProducts(filtersSchema.parse({})),
-      getTyreSizes(),
-      getCategories(),
+      searchProducts(site, filtersSchema.parse({})),
+      site === "CENTRALE" ? getTyreSizes() : [],
+      getCategories(site),
     ]);
     return { products: products.slice(0, 8), sizes, categories };
   } catch (error) {
