@@ -35,6 +35,13 @@
     --live: 201 45 40;
     --touch: 23 109 170;
     --tint: 23 109 170;
+    --panel: 18 88 140;
+    --alert: 201 45 40;
+    --glass-0: #1a6fae;
+    --glass-1: #1766a3;
+    --glass-2: #125a92;
+    --glass-3: #0e4d80;
+    --glass-4: #0a3f6b;
     --round: 10px;
     color: rgb(var(--ink));
   }
@@ -42,11 +49,25 @@
     --live: 5 110 166;
     --touch: 214 20 32;
     --tint: 5 130 190;
+    --panel: 4 98 150;
+    --alert: 214 20 32;
+    --glass-0: #0873ae;
+    --glass-1: #076aa1;
+    --glass-2: #065d8f;
+    --glass-3: #054e79;
+    --glass-4: #033d60;
   }
   [data-garage="PIECES"] {
     --live: 2 78 120;
     --touch: 214 20 32;
     --tint: 2 78 120;
+    --panel: 2 78 120;
+    --alert: 214 20 32;
+    --glass-0: #0a5d8c;
+    --glass-1: #07527d;
+    --glass-2: #04476e;
+    --glass-3: #033c5e;
+    --glass-4: #02304c;
   }
 
   html {
@@ -1077,9 +1098,6 @@ tr:hover .thumb {
 .rail-garages button[data-off]:hover {
   opacity: 1;
 }
-.rail-garages button[aria-pressed="true"] .rail-tile {
-  box-shadow: 0 0 0 2px rgb(var(--ink)), 0 0 0 4px #fff;
-}
 .rail-garages .rail-tile {
   transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -1089,7 +1107,7 @@ tr:hover .thumb {
 }
 .nav-count {
   @apply absolute grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs font-bold tabular-nums text-white;
-  background: rgb(var(--touch));
+  background: rgb(var(--alert));
 }
 .loading-late {
   opacity: 0;
@@ -1105,15 +1123,15 @@ tr:hover .thumb {
   .admin-shell {
     --closed: 4.5rem;
     --open: 13.5rem;
-    --tile: clamp(2rem, 5dvh, 2.5rem);
+    --tile: clamp(2rem, 5dvh, 2.75rem);
     --logo: clamp(2rem, 4.5dvh, 2.25rem);
     display: grid;
     grid-template-columns: var(--closed) minmax(0, 1fr);
   }
   /* La colonne a toujours sa largeur ouverte, on n'en montre que les icônes : rien ne bouge à l'écran quand elle s'ouvre. */
   .admin-rail {
-    @apply no-scrollbar sticky top-0 z-40 flex h-dvh flex-col gap-0.5 overflow-y-auto border-r border-line px-2 py-3 text-ink;
-    background: color-mix(in srgb, rgb(var(--tint)) 15%, #f4f4f4);
+    @apply no-scrollbar sticky top-0 z-40 flex h-dvh flex-col overflow-y-auto px-2 py-3 text-white;
+    background: rgb(var(--panel));
     width: var(--open);
     clip-path: inset(0 calc(var(--open) - var(--closed)) 0 0);
     transition: clip-path 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1124,14 +1142,13 @@ tr:hover .thumb {
     box-shadow: 8px 0 24px rgb(0 0 0 / 0.14);
   }
   .rail-garages {
-    @apply mb-3 grid gap-0.5 border-b border-black/10 pb-3;
+    @apply mb-3 grid gap-0.5 border-b border-white/20 pb-3;
   }
   .rail-tile {
     @apply w-14;
     height: var(--tile);
   }
   .rail-garages .rail-tile {
-    @apply rounded-lg bg-white p-[3px];
     width: var(--logo);
     height: var(--logo);
     margin-inline: calc((3.5rem - var(--logo)) / 2);
@@ -1139,13 +1156,17 @@ tr:hover .thumb {
   .nav-label {
     @apply whitespace-nowrap;
   }
+  .rail-panel,
   .admin-nav {
     @apply flex min-h-0 flex-1 flex-col gap-0.5;
+  }
+  .rail-settings {
+    display: none;
   }
   .admin-nav a,
   .search-button,
   .rail-garages button {
-    @apply w-full shrink-0 gap-2 rounded-lg text-left text-ink;
+    @apply w-full shrink-0 gap-2 rounded-lg text-left text-white;
     height: var(--tile);
     display: flex;
     align-items: center;
@@ -1158,21 +1179,22 @@ tr:hover .thumb {
   .admin-nav a:hover,
   .search-button:hover,
   .rail-garages button:hover {
-    @apply bg-black/5;
+    @apply bg-white/10;
   }
   .admin-nav a:active,
   .search-button:active,
   .rail-garages button:active {
-    @apply bg-black/10;
+    @apply bg-white/20;
   }
   .admin-nav a[aria-current] {
-    @apply bg-live font-bold text-white;
+    @apply bg-white font-bold;
+    color: rgb(var(--panel));
+  }
+  .admin-nav a[aria-current]:focus-visible {
+    outline-color: rgb(var(--panel));
   }
   .rail-garages button[aria-pressed="true"] {
-    @apply bg-white font-bold;
-  }
-  .admin-rail :focus-visible {
-    outline-color: rgb(var(--ink));
+    @apply font-bold;
   }
   .admin-nav a:last-of-type,
   .admin-nav a[href="/admin/reglages"] {
@@ -1181,15 +1203,12 @@ tr:hover .thumb {
   .nav-count {
     @apply -top-0.5 right-1;
   }
-  .rail-garages button[aria-pressed="true"] .rail-tile {
-    box-shadow: none;
-  }
   .admin-main {
     --pad: 1.5rem;
   }
 }
 /* Sur grand écran, le menu dit toujours ses mots : rien à survoler, rien à deviner. */
-@media (min-width: 1200px) {
+@media (min-width: 1280px) {
   .admin-shell {
     --closed: var(--open);
   }
@@ -1199,6 +1218,62 @@ tr:hover .thumb {
     clip-path: none;
     box-shadow: none;
   }
+  /* Le logo du garage ouvert fait l'enseigne ; le menu tient dessous, dans un panneau à sa couleur. */
+  .admin-shell {
+    --open: 15.5rem;
+    --sign: clamp(4rem, 11.5dvh, 6.5rem);
+  }
+  .admin-rail {
+    @apply gap-4 py-4 pl-4 pr-0;
+    background: color-mix(in srgb, rgb(var(--tint)) 8%, #f8f8f8);
+  }
+  .rail-garages {
+    @apply m-0 flex shrink-0 items-center justify-between border-0 px-1 py-0;
+    height: var(--sign);
+  }
+  .rail-garages button,
+  .rail-garages button:hover,
+  .rail-garages button:active {
+    @apply h-auto w-auto bg-transparent;
+  }
+  .rail-garages .rail-tile {
+    @apply m-0 size-12;
+  }
+  .rail-garages button[data-off] .rail-tile {
+    transform: none;
+  }
+  .rail-garages button[aria-pressed="true"] {
+    order: -1;
+  }
+  .rail-garages button[aria-pressed="true"] .rail-tile {
+    width: var(--sign);
+    height: var(--sign);
+  }
+  .rail-garages :focus-visible {
+    outline-color: rgb(var(--ink));
+  }
+  .rail-garages .nav-label {
+    @apply sr-only;
+  }
+  .rail-panel {
+    @apply rounded-[1.25rem] p-3;
+    background: rgb(var(--panel));
+  }
+  .rail-panel,
+  .admin-nav {
+    min-height: max-content;
+  }
+  .admin-nav a,
+  .search-button {
+    @apply relative gap-3 px-3;
+  }
+  .admin-nav .rail-tile,
+  .search-button .rail-tile {
+    @apply static w-6;
+  }
+  .admin-nav .nav-count {
+    @apply inset-y-0 right-3 h-auto min-w-0 bg-transparent p-0 text-sm text-current;
+  }
 }
 @media (max-width: 767px) {
   .admin-shell {
@@ -1207,18 +1282,33 @@ tr:hover .thumb {
   .admin-rail {
     @apply flex items-center justify-between px-4 py-2;
   }
+  .rail-panel {
+    display: contents;
+  }
   .rail-garages {
-    @apply flex gap-1;
+    @apply mr-auto flex items-center gap-2;
+  }
+  .rail-garages button {
+    @apply min-h-11 min-w-11 justify-center;
+  }
+  .rail-garages button[aria-pressed="true"] {
+    order: -1;
   }
   .rail-garages .rail-tile {
-    @apply size-11 bg-white p-[3px];
+    @apply size-8;
+  }
+  .rail-garages button[data-off] .rail-tile {
+    transform: none;
+  }
+  .rail-garages button[aria-pressed="true"] .rail-tile {
+    @apply size-11;
   }
   .rail-garages .nav-label,
   .search-button .nav-label {
     @apply sr-only;
   }
   .search-button {
-    @apply -mr-2 grid size-12 place-items-center;
+    @apply grid size-11 place-items-center rounded-xl;
   }
   .admin-nav {
     @apply fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(5,minmax(0,1fr))] border-t border-line bg-white;
@@ -1484,7 +1574,7 @@ tr:hover .thumb {
   flex-basis: 16rem;
 }
 /* La conversation prend la place du planning, elle ne se pose pas par-dessus. */
-.admin-main:has(> .ask[data-open]) > :not(.ask) {
+.admin-main:has(> .ask[data-open]) > :not(.ask, .wallpaper) {
   display: none;
 }
 .ask[data-open] {
@@ -2502,30 +2592,9 @@ li[data-stop] .count-photo {
   display: none;
 }
 .app-icon {
-  --tile-1: color-mix(in srgb, rgb(var(--live)) 82%, white);
-  --tile-2: color-mix(in srgb, rgb(var(--live)) 78%, black);
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
-}
-.app-icon[data-icon="calendar"] {
-  --tile-1: #fff;
-  --tile-2: #eceef0;
-}
-.app-icon[data-icon="scan"] {
-  --tile-1: color-mix(in srgb, rgb(var(--touch)) 86%, white);
-  --tile-2: color-mix(in srgb, rgb(var(--touch)) 84%, black);
-}
-/* Le même paysage, dans la teinte du garage. */
-.admin-shell {
-  --view: hue-rotate(36deg) saturate(1.5);
-}
-[data-garage="CENTRALE"] {
-  --view: hue-rotate(28deg) saturate(2.6);
-}
-[data-garage="PIECES"] {
-  --view: hue-rotate(34deg) saturate(2.2) brightness(0.8);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.2));
 }
 .wallpaper {
-  filter: var(--view);
   @apply pointer-events-none fixed inset-0 -z-10 size-full;
 }
 .admin-shell:has(.wallpaper) {
@@ -2537,16 +2606,16 @@ li[data-stop] .count-photo {
 
 /* Accueil du téléphone : le calendrier en grand, les applis dessous, le quotidien dans le dock. */
 .tiles {
-  @apply mx-auto flex w-full max-w-lg flex-col gap-4 pt-1 text-white;
-  min-height: calc(100dvh - 9.5rem - env(safe-area-inset-bottom));
+  @apply mx-auto flex w-full max-w-lg shrink-0 flex-col gap-2.5 text-white;
+  min-height: calc(100dvh - 4.25rem - var(--under));
 }
 .tile-calendar {
-  @apply grid overflow-hidden rounded-[1.625rem] bg-white text-ink;
+  @apply grid shrink-0 overflow-hidden rounded-[1.625rem] bg-white text-ink;
   grid-template-columns: clamp(6.75rem, 35vw, 8.5rem) minmax(0, 1fr);
   box-shadow: 0 8px 28px rgb(10 30 28 / 0.18);
 }
 .tile-day {
-  @apply flex flex-col items-start justify-center pl-[clamp(0.875rem,4vw,1.25rem)] py-4 text-[1.0625rem] font-semibold leading-6 active:bg-mist;
+  @apply flex flex-col items-start justify-center pl-[clamp(0.875rem,4vw,1.25rem)] py-3 text-[1.0625rem] font-semibold leading-6 active:bg-mist;
 }
 .tile-day > :first-child {
   color: rgb(var(--touch));
@@ -2607,13 +2676,59 @@ li[data-stop] .count-photo {
   @apply text-white;
   background: rgb(var(--touch));
 }
+.tile-sums {
+  @apply grid grid-cols-2 gap-2.5;
+}
+.tile-sums a {
+  @apply grid min-h-[5.5rem] content-start rounded-[1.375rem] bg-white px-4 py-2 text-sm font-semibold leading-5 text-ink active:bg-mist;
+}
+.tile-sums b {
+  @apply text-[1.625rem] font-bold leading-8 tracking-[-0.02em] tabular-nums;
+}
+.tile-sums span {
+  @apply font-medium text-dim;
+}
+.tile-sums a:first-child {
+  @apply text-white active:brightness-90;
+  background: rgb(var(--alert));
+}
+.tile-sums a:first-child span {
+  @apply text-white;
+}
+.tile-calls {
+  @apply rounded-[1.375rem] bg-white px-4 pb-1 pt-3 text-ink;
+}
+.tile-calls > :first-child {
+  @apply flex items-center justify-between;
+}
+.tile-calls h2 {
+  @apply text-[1.0625rem] font-bold leading-6;
+}
+.tile-calls li {
+  @apply flex items-center gap-2;
+}
+.tile-calls li + li {
+  @apply border-t border-line;
+}
+.tile-calls li a:first-child {
+  @apply grid min-h-14 min-w-0 flex-1 content-center text-sm leading-5 text-dim;
+}
+.tile-calls li b {
+  @apply truncate text-base font-semibold leading-5 text-ink;
+}
+.tile-calls li span {
+  @apply truncate;
+}
+.tile-calls li a:last-child {
+  @apply -mr-2.5 grid size-11 shrink-0 place-items-center rounded-xl active:bg-mist;
+  color: rgb(var(--panel));
+}
 .phone-apps,
 .phone-dock {
-  @apply grid grid-cols-4 gap-y-4;
+  @apply grid grid-cols-4 gap-y-2.5;
 }
 .phone-app {
-  @apply grid justify-items-center gap-1 text-center text-[clamp(0.6875rem,3.1vw,0.75rem)] font-semibold leading-4;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+  @apply grid justify-items-center gap-1 text-center text-[clamp(0.6875rem,3.3vw,0.8125rem)] font-semibold leading-4;
 }
 .phone-app > span {
   @apply relative block size-[3.875rem] transition-[scale,filter] duration-150 ease-out;
@@ -2624,22 +2739,25 @@ li[data-stop] .count-photo {
 }
 .phone-app .nav-count {
   @apply -right-1.5 -top-1.5 left-auto;
-  text-shadow: none;
 }
 .phone-dock {
-  @apply mt-auto rounded-[1.75rem] bg-white/30 px-1 py-3;
-  backdrop-filter: blur(24px) saturate(1.6);
+  @apply sticky z-10 mt-auto px-1 py-2.5;
+  bottom: var(--under);
 }
-.phone-dock .phone-app {
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+.phone-dock::before,
+.phone-dock::after {
+  content: "";
+  @apply absolute -z-10;
 }
-.tiles-end {
-  @apply flex items-center justify-center gap-8 text-sm font-semibold;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
+/* Sur un petit écran, l'accueil défile : il passe derrière ce socle, pas entre les icônes. */
+.phone-dock::before {
+  @apply md:hidden;
+  inset: -0.625rem -1rem calc(-1 * var(--under));
+  background: var(--glass-4);
 }
-.tiles-end a,
-.tiles-end button {
-  @apply min-h-11 content-center no-underline;
+.phone-dock::after {
+  @apply inset-0 rounded-[1.75rem];
+  background: color-mix(in srgb, rgb(var(--panel)) 86%, white);
 }
 /* Accueil sur tablette : la colonne devient une bande vitrée en haut de l'écran. */
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -2647,6 +2765,12 @@ li[data-stop] .count-photo {
     @apply flex h-dvh flex-col;
     & .admin-nav {
       display: none;
+    }
+    & .rail-panel {
+      display: contents;
+    }
+    & .rail-settings {
+      @apply grid size-8 place-items-center rounded-md hover:bg-black/5 active:bg-black/10;
     }
     & .admin-rail,
     & .admin-rail:hover:not(:has(dialog[open])),
@@ -2657,7 +2781,8 @@ li[data-stop] .count-photo {
       backdrop-filter: blur(24px) saturate(1.6);
     }
     & .admin-rail > :not(dialog, :has(dialog)) :focus-visible,
-    & .search-button:focus-visible {
+    & .search-button:focus-visible,
+    & .rail-settings:focus-visible {
       outline-color: rgb(var(--ink));
     }
     & .rail-garages {
@@ -2672,9 +2797,6 @@ li[data-stop] .count-photo {
     }
     & .rail-garages button[aria-pressed="true"] {
       @apply bg-black/10;
-    }
-    & .rail-garages button[aria-pressed="true"] .rail-tile {
-      box-shadow: none;
     }
     & .rail-garages button[data-off] {
       opacity: 0.65;
@@ -2699,7 +2821,8 @@ li[data-stop] .count-photo {
   display: none;
 }
 @media (min-width: 1024px) {
-  .tiles {
+  .tiles,
+  .wallpaper {
     display: none;
   }
   .admin-shell:has(.desk-home) {
@@ -2974,12 +3097,19 @@ li[data-stop] .count-photo {
   }
 }
 @media (max-width: 1023px) {
-  /* Les noms des applis se lisent en blanc sur le fond. */
-  .wallpaper {
-    filter: var(--view) brightness(0.78);
-  }
   .admin-main:has(> .tiles) {
-    padding: 0.5rem 1rem 5.25rem;
+    --under: calc(1rem + env(safe-area-inset-bottom));
+    padding: 0 1rem var(--under);
+  }
+  .admin-main:has(> .tiles):has(> .ask:not([data-open])) {
+    --under: calc(5rem + env(safe-area-inset-bottom));
+    padding-bottom: var(--under);
+  }
+  .admin-main:has(> .tiles) > .tiles {
+    @apply md:pt-3;
+    & .phone-dock {
+      @apply md:relative md:bottom-0;
+    }
   }
   .admin-main:has(> .tiles) > .ask:not([data-open]) {
     @apply mx-auto w-full max-w-lg border-0 bg-transparent px-4 py-0;
@@ -3003,8 +3133,24 @@ li[data-stop] .count-photo {
       display: none;
     }
     & .admin-rail {
-      @apply bg-transparent text-white;
+      @apply h-[4.25rem] gap-2 bg-transparent py-0 text-white;
     }
+    & .rail-garages .rail-tile {
+      @apply size-11;
+    }
+    & .rail-garages button[aria-pressed="true"] .rail-tile {
+      @apply size-[3.75rem];
+    }
+    & .rail-garages button[data-off] {
+      opacity: 1;
+    }
+    & .search-button,
+    & .rail-settings {
+      @apply bg-white/15 active:bg-white/25;
+    }
+  }
+  .rail-settings {
+    @apply grid size-11 place-items-center rounded-xl;
   }
   .admin-main:has(> .tiles) > .ask[data-open] {
     @apply -mx-4 rounded-t-2xl;
@@ -3014,12 +3160,12 @@ li[data-stop] .count-photo {
   .admin-shell:not(:has(.tiles)) .admin-rail {
     /* Sans flou : la barre du bas vit dedans, un flou la décrocherait du bas de l'écran. */
     @apply sticky top-0 z-30 border-b border-line bg-white text-ink;
+    & :focus-visible {
+      outline-color: rgb(var(--ink));
+    }
   }
   .admin-shell thead th {
     top: 3.8125rem;
-  }
-  .rail-garages .rail-tile {
-    @apply rounded-xl;
   }
   .admin-nav {
     @apply bg-white/85;
@@ -3033,7 +3179,6 @@ li[data-stop] .count-photo {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .phone-dock,
   .admin-nav,
   .ask-bar {
     backdrop-filter: none;

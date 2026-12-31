@@ -147,7 +147,7 @@ export default async function SettingsPage({ searchParams }: Props) {
         <h2 className="title title-md">Mot de passe</h2>
         <PasswordForm />
       </section>
-      <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6 max-md:hidden">
+      <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
         <Link href={SITES[site].home} className="btn btn-line">
           Voir le site
         </Link>

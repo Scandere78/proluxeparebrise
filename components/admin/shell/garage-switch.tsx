@@ -42,7 +42,7 @@ export function GarageSwitch({ garage }: { garage: Site }) {
           onClick={() => choose(site)}
         >
           <span className="rail-tile">
-            <Image {...SITES[site].logo} alt="" priority sizes="60px" className="size-full object-contain" />
+            <Image {...SITES[site].logo} alt="" priority sizes="104px" className="size-full object-contain" />
           </span>
           <span className="nav-label">{SITE_LABEL[site]}</span>
         </button>

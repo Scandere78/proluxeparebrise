@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { AssistantProvider } from "@/components/admin/assistant";
 import { NoticeProvider } from "@/components/admin/notice";
 import { Clock } from "@/components/admin/os/clock";
+import { Glyph } from "@/components/admin/os/glyph";
 import { CommandPalette } from "@/components/admin/shell/command-palette";
 import { GarageSwitch } from "@/components/admin/shell/garage-switch";
 import { readGarage } from "@/lib/admin/garage";
@@ -32,9 +34,14 @@ export default async function AdminLayout({ children, panneau }: { children: Rea
       <NoticeProvider>
         <div className="admin-rail">
           <GarageSwitch garage={garage} />
-          <CommandPalette garage={garage} />
-          <Clock />
-          <AdminNav garage={garage} counts={{ orders, appointments }} />
+          <div className="rail-panel">
+            <CommandPalette garage={garage} />
+            <Clock />
+            <AdminNav garage={garage} counts={{ orders, appointments }} />
+          </div>
+          <Link href="/admin/reglages" aria-label="Réglages" className="rail-settings">
+            <Glyph name="settings" className="size-6" />
+          </Link>
         </div>
         {isAiReady() ? <AssistantProvider>{screen}</AssistantProvider> : screen}
       </NoticeProvider>

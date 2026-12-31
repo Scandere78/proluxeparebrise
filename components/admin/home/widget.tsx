@@ -19,7 +19,7 @@ export async function DeskHead({ site, children }: { site: Site; children: React
   const { today } = await readWeek(site);
   return (
     <header>
-      <Image {...SITES[site].logo} alt="" priority sizes="48px" className="size-12 object-contain" />
+      <Image {...SITES[site].logo} alt="" priority sizes="48px" className="size-12 object-contain xl:hidden" />
       <div className="mr-auto min-w-0">
         <h1>{SITES[site].name}</h1>
         <p className="text-dim first-letter:uppercase">{long.format(noon(today))}</p>

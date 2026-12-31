@@ -60,7 +60,8 @@ export function RevenueChart({ current, previous, days, monthLabel, previousLabe
   const index = Math.min(aimed ?? now.length - 1, now.length - 1);
   const [x, y] = line[index];
   // Un mois plus court s'arrête à son dernier jour.
-  const gap = Math.round(now[index] - before[Math.min(index, before.length - 1)]);
+  const beforeIndex = Math.min(index, before.length - 1);
+  const gap = Math.round(now[index] - before[beforeIndex]);
 
   function aim(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -75,7 +76,7 @@ export function RevenueChart({ current, previous, days, monthLabel, previousLabe
         {formatEuros(Math.round(now[index]))}
       </p>
       <p className="mt-1 text-sm tabular-nums text-dim">
-        {gap === 0 ? "Autant" : `${round.format(Math.abs(gap) / 100)} de ${gap > 0 ? "plus" : "moins"}`} qu&apos;au {dayLabel(index)} {previousLabel}
+        {gap === 0 ? "Autant" : `${round.format(Math.abs(gap) / 100)} de ${gap > 0 ? "plus" : "moins"}`} qu&apos;au {dayLabel(beforeIndex)} {previousLabel}
       </p>
       <div className="chart-body mt-6 grid grid-cols-[1fr_auto] gap-x-3 text-live">
         <div

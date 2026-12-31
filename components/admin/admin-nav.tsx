@@ -2,7 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { AppIcon, Glyph } from "@/components/admin/os/glyph";
+import { Glyph } from "@/components/admin/os/glyph";
 import { adminLinks, appOf, ON_PHONE_BAR } from "@/lib/admin/nav";
 import type { Site } from "@/lib/generated/prisma/enums";
 
@@ -18,8 +18,7 @@ export function AdminNav({ garage, counts }: Props) {
         return (
           <Link key={href} href={href} aria-current={href === current ? "page" : undefined} className={index < ON_PHONE_BAR ? "" : "desk-only"}>
             <span className="rail-tile">
-              <Glyph name={icon} className="size-[22px] md:hidden" />
-              <AppIcon name={icon} className="size-7 max-md:hidden" />
+              <Glyph name={icon} className="size-[22px] md:size-6" />
               {count > 0 && <span aria-hidden className="nav-count">{count}</span>}
               <Loading />
             </span>

@@ -123,15 +123,11 @@ export function AppIcon({ name, className }: { name: GlyphName; className?: stri
   return (
     <svg aria-hidden viewBox="0 0 60 60" data-icon={name} className={`app-icon ${className ?? ""}`}>
       <defs>
-        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--tile-1)" }} />
-          <stop offset="1" style={{ stopColor: "var(--tile-2)" }} />
-        </linearGradient>
-        <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="60" height="60">
+        <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="60" height="60">
           {SHAPES[name]}
         </mask>
       </defs>
-      <path d={TILE} fill={`url(#${id}t)`} />
+      <path d={TILE} fill="#fff" />
       {name === "calendar" ? (
         <g textAnchor="middle">
           <text suppressHydrationWarning x="30" y="17.500" fontSize="10.500" fontWeight="700" fill="rgb(var(--live))">
@@ -142,7 +138,7 @@ export function AppIcon({ name, className }: { name: GlyphName; className?: stri
           </text>
         </g>
       ) : (
-        <rect width="60" height="60" fill="#fff" mask={`url(#${id}m)`} transform="translate(4.200 4.200) scale(.86)" />
+        <rect width="60" height="60" fill="rgb(var(--panel))" mask={`url(#${id})`} transform="translate(4.200 4.200) scale(.86)" />
       )}
     </svg>
   );
