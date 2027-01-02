@@ -10,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function PartRequest() {
-  return <BookingPage site="PIECES" title="Quelle pièce vous faut-il ?" intro="Dites-nous la pièce et votre plaque. On vous rappelle avec un prix, vous décidez ensuite." />;
+  return <BookingPage site="PIECES" title="Quelle pièce vous faut-il ?" intro="Son nom et votre plaque suffisent, pas besoin de la référence. On vous rappelle avec un prix, vous décidez ensuite." />;
 }

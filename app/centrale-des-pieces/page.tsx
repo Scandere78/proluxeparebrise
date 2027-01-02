@@ -16,7 +16,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: { absolute: "Pièces auto à Mézières-sur-Seine (78) | La Centrale des Pièces" },
-  description: "Freinage, batterie, éclairage, moteur : cherchez une pièce auto en stock à Mézières-sur-Seine, ou demandez-la avec votre plaque.",
+  description: "Pas sûr de la référence ? Donnez votre plaque, on vérifie que la pièce va sur votre voiture. Freinage, batterie, éclairage, moteur à Mézières-sur-Seine.",
   alternates: { canonical: "/centrale-des-pieces" },
 };
 
@@ -28,11 +28,16 @@ export default async function PiecesHome() {
     <>
       <section className="on-dark home-hero parts-hero">
         <h1>
-          La bonne pièce
+          Donnez la plaque,
           <br />
-          <em>pour votre voiture</em>
+          <em>on cherche la pièce</em>
         </h1>
-        <p>Cherchez-la en stock, ou envoyez-nous votre plaque : on vérifie qu&apos;elle va sur votre voiture.</p>
+        <p>
+          On vérifie qu&apos;elle va sur votre voiture et on vous rappelle avec le prix.{" "}
+          <a href="#demande" className="underline underline-offset-4">
+            Envoyer ma plaque
+          </a>
+        </p>
         <PartSearch />
         <ul className="shelf">
           {SHELF.map(({ label, q, image, size }, index) => (
@@ -51,10 +56,13 @@ export default async function PiecesHome() {
       {products.length > 0 && (
         <section className="wrap py-20 lg:py-24">
           <div className="flex flex-wrap items-end justify-between gap-6">
-            <h2 className="title title-lg">
-              En stock
-              <br />à Mézières-sur-Seine
-            </h2>
+            <div>
+              <h2 className="title title-lg">
+                En stock
+                <br />à Mézières-sur-Seine
+              </h2>
+              <p className="mt-4 max-w-md text-lg">On vous la met de côté, vous passez la prendre au magasin.</p>
+            </div>
             <Link href={PARTS_PATH} className="link">
               Voir tout le stock
             </Link>
@@ -103,12 +111,12 @@ export default async function PiecesHome() {
       <section id="demande" className="bg-sky pb-28 pt-20 lg:pb-36 lg:pt-24">
         <div className="wrap max-w-4xl">
           <h2 className="title title-lg text-center">
-            Pas trouvée&nbsp;?
+            Quelle pièce
             <br />
-            On la cherche
+            vous faut-il&nbsp;?
           </h2>
           <p className="mx-auto mb-12 mt-4 max-w-xl text-center text-lg">
-            Dites-nous la pièce et votre plaque. On vous rappelle avec un prix, vous décidez ensuite.
+            Son nom et votre plaque suffisent, pas besoin de la référence. On vous rappelle avec un prix, vous décidez ensuite.
           </p>
           <Suspense fallback={<div className="min-h-[36rem]" />}>
             <BookingForm site="PIECES" />

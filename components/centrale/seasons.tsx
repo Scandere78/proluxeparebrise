@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SHOP_PATH } from "@/lib/sites";
 
 const SEASONS = [
-  { key: "ETE", name: "Été", text: "Une gomme ferme, faite pour freiner court quand la route est chaude.", look: "bg-sun text-ink" },
+  { key: "ETE", name: "Été", text: "Une gomme ferme, qui freine court quand la route est chaude.", look: "bg-sun text-ink" },
   {
     key: "HIVER",
     name: "Hiver",
@@ -12,7 +12,7 @@ const SEASONS = [
   {
     key: "QUATRE_SAISONS",
     name: "4 saisons",
-    text: "Un seul jeu toute l'année. Avec le flocon dans la montagne gravé sur le flanc, il compte comme un pneu hiver.",
+    text: "Un seul jeu, rien à changer quand l'hiver arrive. Avec le flocon dans la montagne gravé sur le flanc, il compte comme un pneu hiver.",
     look: "on-dark bg-action text-white",
   },
 ] as const;
@@ -30,7 +30,7 @@ export function Seasons() {
             <h3 className="title text-[clamp(2.5rem,5.4vw,5rem)]">{name}</h3>
             <p className="mb-4 mt-2 max-w-sm sm:mb-7 sm:mt-4 sm:text-lg">{text}</p>
             <span className="mt-auto font-bold underline decoration-2 underline-offset-4 group-hover:decoration-4">
-              Voir les pneus
+              Voir les pneus {name.toLowerCase()}
             </span>
           </Link>
         </li>

@@ -13,11 +13,11 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Pare-brise à Mézières-sur-Seine (78) et Rouen (76) | Proluxe Pare-Brise",
   description:
-    "Impact, fissure ou vitre cassée : Proluxe Pare-Brise répare et remplace tous les vitrages auto à Mézières-sur-Seine et à Rouen. Franchise offerte, pose en 1 h 30, véhicule de prêt.",
+    "Pare-brise fissuré ? Avec la garantie bris de glace, votre assurance nous paie et on vous offre la franchise. Posé en 1 h 30, voiture de prêt gratuite. Mézières-sur-Seine et Rouen.",
   alternates: { canonical: "/" },
 };
 
-const PROMISES = ["Toutes assurances", "Franchise offerte", "Voiture de prêt gratuite", "Rendez-vous sous 24 h"];
+const PROMISES = ["Toutes assurances", "Posé en 1 h 30", "Voiture de prêt gratuite", "Rendez-vous sous 24 h"];
 
 export default async function ProluxeHome() {
   const settings = await getSettings("PROLUXE");
@@ -39,13 +39,16 @@ export default async function ProluxeHome() {
           <h1>
             Pare-brise fissuré&nbsp;?
             <br />
-            <em>Changé en 1&nbsp;h&nbsp;30</em>
+            <em>Vous payez 0&nbsp;€</em>
           </h1>
-          <p>À Mézières-sur-Seine et à Rouen, toutes marques. On s&apos;occupe de votre assurance.</p>
+          <p>
+            Avec la garantie bris de glace, votre assurance nous paie et on vous offre la franchise. À&nbsp;Mézières-sur-Seine
+            et à Rouen.
+          </p>
           <div className="photo-hero-actions">
             <CallButton phone={settings.phone} className="btn-action btn-big" />
             <Link href="/rendez-vous" className="btn btn-white btn-big">
-              Prendre rendez-vous
+              Choisir mon horaire
             </Link>
           </div>
           <GoogleRating settings={settings} />
@@ -64,7 +67,7 @@ export default async function ProluxeHome() {
       <section className="py-16 lg:py-24">
         <div className="wrap">
           <h2 className="title title-lg text-center">
-            On répare <em>tout le vitrage auto</em>
+            Qu&apos;est-ce qui <em>est cassé&nbsp;?</em>
           </h2>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:mt-14 lg:gap-6">
             {[impact, replacement].map((item) => (
@@ -96,16 +99,16 @@ export default async function ProluxeHome() {
             <em>choisir à votre place</em>
           </h2>
           <p>
-            Vous choisissez votre réparateur, pas votre assurance. C&apos;est la loi n°&nbsp;2014-344 du 17 mars 2014,
-            article L.211-5-1 du Code des assurances.
+            Votre assurance vous envoie dans son garage&nbsp;? Vous pouvez dire non. Le choix du réparateur vous
+            appartient, c&apos;est l&apos;article L.211-5-1 du Code des assurances.
           </p>
           <Link href="/assurance" className="link">
-            Comment ça se passe avec l&apos;assurance
+            Quoi dire à votre assureur
           </Link>
         </div>
         <div className="law-call">
           <p className="title title-md">Appelez-nous d&apos;abord</p>
-          <p>On s&apos;occupe des démarches.</p>
+          <p>On regarde votre contrat avec vous, puis on s&apos;occupe des démarches.</p>
           <CallButton phone={settings.phone} className="btn-white btn-big" />
         </div>
       </section>
@@ -114,9 +117,10 @@ export default async function ProluxeHome() {
         <div className="wrap grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
           <div className="text-center">
             <p className="title big-price">0&nbsp;€</p>
-            <h2 className="title title-lg">à payer chez nous</h2>
+            <h2 className="title title-lg">sorti de votre poche</h2>
             <p className="mx-auto mt-4 max-w-md text-lg text-dim">
-              Avec la garantie bris de glace, votre assurance nous règle directement. La franchise, on vous l&apos;offre.
+              Votre garantie bris de glace couvre le pare-brise, et c&apos;est nous qui payons la franchise. Vous
+              n&apos;avancez rien.
             </p>
           </div>
           <dl className="gains">

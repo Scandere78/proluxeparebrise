@@ -15,7 +15,7 @@ export default function ProluxeBooking() {
     <BookingPage
       site="PROLUXE"
       title="Dites-nous ce qui est cassé"
-      intro="Choisissez votre horaire. L'atelier le confirme et vérifie avec vous la garantie bris de glace."
+      intro="Choisissez votre horaire, l'atelier vous le confirme. Avant de commencer, on vérifie avec vous la garantie bris de glace."
     >
       <div>
         <h2 className="font-bold">À Rouen</h2>

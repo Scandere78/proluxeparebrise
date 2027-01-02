@@ -17,7 +17,7 @@ const MARKS = [
     text: "91",
     angle: 29,
     name: "L'indice de charge",
-    detail: "91 veut dire 615 kg par pneu. Ne prenez jamais moins que l'indice de votre carte grise.",
+    detail: "91 veut dire 615 kg par pneu. Ne descendez jamais sous l'indice d'origine de votre voiture.",
   },
   {
     id: "vitesse",

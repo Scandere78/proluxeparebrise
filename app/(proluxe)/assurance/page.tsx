@@ -16,8 +16,8 @@ export default function InsurancePage() {
     <>
       <PageTop title="Votre assurance paie, vous choisissez le garage">
         <p>
-          C&apos;est écrit dans la loi n°&nbsp;2014-344 du 17 mars 2014, à l&apos;article L.211-5-1 du Code des assurances. Un garage
-          agréé est un conseil, pas une obligation.
+          Votre assureur peut vous conseiller un garage agréé, il ne peut pas vous l&apos;imposer. C&apos;est la loi
+          n°&nbsp;2014-344 du 17 mars 2014, article L.211-5-1 du Code des assurances.
         </p>
       </PageTop>
 
@@ -26,16 +26,16 @@ export default function InsurancePage() {
           <h2 className="title title-lg">Du coup de fil au pare-brise neuf</h2>
           <div className="mt-6 space-y-5 text-pretty">
             <p>
-              <strong>Vous déclarez le bris de glace</strong> à votre assureur, par téléphone ou dans son application.
-              Précisez que vous avez déjà choisi votre réparateur.
-            </p>
-            <p>
               <strong>Vous nous appelez avec votre contrat sous la main.</strong> On vérifie ensemble la garantie bris de
               glace et on vous propose un créneau, en général sous 24 heures.
             </p>
             <p>
+              <strong>Vous déclarez le bris de glace</strong> à votre assureur, par téléphone ou dans son application.
+              S&apos;il vous propose un autre garage, répondez que le vôtre est déjà choisi.
+            </p>
+            <p>
               <strong>On remplace le vitrage en 1 h 30.</strong> Un véhicule de prêt vous attend si vous l&apos;avez
-              demandé. L&apos;assurance nous règle directement et la franchise est à notre charge.
+              demandé. Votre assurance nous règle directement et la franchise est à notre charge.
             </p>
           </div>
           <Link href="/rendez-vous" className="btn btn-action mt-8">
@@ -45,7 +45,7 @@ export default function InsurancePage() {
         <div className="flex flex-col justify-center bg-brand px-5 text-white py-16 sm:px-8 lg:px-16">
           <h2 className="font-bold">À dire à votre assureur</h2>
           <p className="title title-lg mt-4">
-            «&nbsp;J&apos;ai un bris de glace. Mon réparateur est Proluxe{" "}
+            «&nbsp;J&apos;ai un bris de glace et j&apos;ai choisi mon réparateur, c&apos;est Proluxe{" "}
             <span className="whitespace-nowrap">Pare-Brise</span>.&nbsp;»
           </p>
           <p className="mt-10 font-bold">À garder sous la main</p>

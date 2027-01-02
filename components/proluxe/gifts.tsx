@@ -7,9 +7,9 @@ export function Gifts() {
     <section className="gifts">
       <div className="wrap">
         <h2 className="title title-lg text-center">
-          Pare-brise remplacé&nbsp;:
+          Pare-brise remplacé&nbsp;?
           <br />
-          franchise offerte, et un cadeau
+          Choisissez votre cadeau
         </h2>
         <ul>
           {GIFTS.map(({ big, small }, index) => (
@@ -27,7 +27,7 @@ export function Gifts() {
           ))}
         </ul>
         <p className="text-center text-lg font-semibold">
-          Vous choisissez, et vous repartez avec le jour même. Conditions à l&apos;atelier.
+          En plus de la franchise offerte. Vous repartez avec le jour même. Conditions à l&apos;atelier.
         </p>
       </div>
     </section>

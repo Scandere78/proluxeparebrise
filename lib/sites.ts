@@ -8,7 +8,7 @@ export const SITES = {
     siren: "949 970 891",
     home: "/",
     booking: "/rendez-vous",
-    call: "Un impact\u00a0? Réagissez vite",
+    call: "Un impact\u00a0? Appelez avant qu'il ne file",
     neighbour: "Des pneus ou une pièce\u00a0? C'est à Mézières-sur-Seine.",
     logo: { src: "/marques/proluxe.png", width: 440, height: 434 },
     nav: [
@@ -24,8 +24,8 @@ export const SITES = {
     siren: "108 218 264",
     home: "/centrale-des-pneus",
     booking: "/centrale-des-pneus/rendez-vous",
-    call: "Besoin de pneus\u00a0? Appelez",
-    neighbour: "Pare-brise à changer\u00a0? 4 pneus neufs offerts parmi les cadeaux, conditions à l'atelier.",
+    call: "Un doute sur la taille\u00a0? Appelez",
+    neighbour: "Pare-brise à changer\u00a0? Chez Proluxe, 4 pneus neufs font partie des cadeaux au choix. Conditions à l'atelier.",
     logo: { src: "/marques/centrale-des-pneus.png", width: 440, height: 440 },
     nav: [
       { href: "/centrale-des-pneus/boutique", label: "Boutique" },
@@ -40,7 +40,7 @@ export const SITES = {
     siren: "990 891 517",
     home: "/centrale-des-pieces",
     booking: "/centrale-des-pieces/demande",
-    call: "Une pièce à trouver\u00a0? Appelez",
+    call: "Pas sûr de la référence\u00a0? Appelez",
     neighbour: "Il vous faut aussi un pare-brise ou des pneus\u00a0?",
     // Logo provisoire : celui des pneus, avec « Pièces auto » écrit dessus. Le vrai remplacera ce fichier.
     logo: { src: "/marques/centrale-des-pieces.png", width: 440, height: 440 },

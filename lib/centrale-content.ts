@@ -1,17 +1,17 @@
 export const WORKSHOP = [
   {
     service: "Montage de pneus",
-    text: "Achetés chez nous ou apportés, vos pneus sont montés, équilibrés et gonflés à la bonne pression.",
-    action: "Demander un créneau",
+    text: "Achetés chez nous ou ailleurs, vos pneus repartent montés, équilibrés et gonflés à la bonne pression.",
+    action: "Choisir mon horaire",
   },
   {
     service: "Pose de roues complètes",
-    text: "Vos roues hiver ou été sont déjà montées sur jantes : on les échange et on serre au bon couple.",
-    action: "Demander un créneau",
+    text: "Vos pneus hiver ou été sont déjà sur leurs jantes\u00a0? On échange les roues et on serre au bon couple.",
+    action: "Choisir mon horaire",
   },
   {
     service: "Recherche de pneu",
-    text: "Votre taille n'est pas en boutique ? Donnez-nous la plaque ou la taille, on vous rappelle avec un prix.",
+    text: "Votre taille n'est pas en boutique\u00a0? Donnez-nous la plaque ou la taille, on vous rappelle avec un prix.",
     action: "Demander un prix",
   },
 ] as const;
